@@ -10,6 +10,7 @@
     "ios": {
       "icon": "./assets/app.icon",
       "bundleIdentifier": "app.getseene.master",
+      "appleTeamId": "W942666J8B",
       "supportsTablet": false,
       "infoPlist": {
         "UIViewControllerBasedStatusBarAppearance": true
