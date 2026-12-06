@@ -49,6 +49,9 @@ pnpm test             # tests in every app
 - Production web is the Worker `seene-web` (Workers Builds from `main`; config in
   `apps/web/wrangler.jsonc`, details in `apps/web/CLAUDE.md`, "Deploy"). DNS for
   `getseene.app` is on Cloudflare; the domain is registered at Namecheap.
+- Each host builds only its branch: Vercel only `develop` (`git.deploymentEnabled` in
+  `apps/web/vercel.json`, PR comments off), Cloudflare only `main` (preview builds off).
+  Feature branches and PRs get no deployments.
 
 ## Database
 
