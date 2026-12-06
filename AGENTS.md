@@ -42,12 +42,13 @@ pnpm test             # tests in every app
 | Environment | Branch    | Hosting    | Domain                 | Supabase                                  |
 | ----------- | --------- | ---------- | ---------------------- | ----------------------------------------- |
 | Staging     | `develop` | Vercel     | `seene-six.vercel.app` | `foxqkomqtpbxyeqqwzpm` (ap-southeast-1)   |
-| Production  | `main`    | Cloudflare | `getseene.app`         | not created yet                           |
+| Production  | `main`    | Cloudflare | `getseene.app`         | prod project (see "Database")             |
 
 - Open feature and fix PRs against `develop`. Merging `develop` into `main` is a
   production release.
-- Production is not set up yet: no Cloudflare deployment, no Supabase project.
-  Until it is, nothing anywhere is production data.
+- Production web is the Worker `seene-web` (Workers Builds from `main`; config in
+  `apps/web/wrangler.jsonc`, details in `apps/web/CLAUDE.md`, "Deploy"). DNS for
+  `getseene.app` is on Cloudflare; the domain is registered at Namecheap.
 
 ## Database
 

@@ -45,3 +45,30 @@ export async function purgeAccount(supabase: SupabaseClient<Database>, userId: s
   const { error: userError } = await supabase.auth.admin.deleteUser(userId)
   if (userError) throw userError
 }
+
+const GRACE_DAYS = 30
+const DAY_MS = 24 * 60 * 60 * 1000
+
+/**
+ * Deletes every account whose 30 days to change their mind have passed. Run daily:
+ * on Vercel by its cron (`/api/cron/purge-accounts`), on Cloudflare by a Cron
+ * Trigger (task `accounts:purge`).
+ */
+export async function purgeDueAccounts(supabase: SupabaseClient<Database>) {
+  const { data: due, error } = await supabase
+    .from('master_profile')
+    .select('user_id')
+    .lt('deactivated_at', new Date(Date.now() - GRACE_DAYS * DAY_MS).toISOString())
+  if (error) throw error
+
+  let failed = 0
+  for (const { user_id: userId } of due) {
+    try {
+      await purgeAccount(supabase, userId)
+    } catch (purgeError) {
+      failed += 1
+      console.error('account purge failed', userId, purgeError)
+    }
+  }
+  return { purged: due.length - failed, failed, total: due.length }
+}

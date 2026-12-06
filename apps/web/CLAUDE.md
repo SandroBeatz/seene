@@ -64,6 +64,14 @@ Design tokens from the site design live in `@theme` in `main.css`: `font-sans` (
 
 **Founders waitlist**: the form in `#join` posts to `POST /api/waitlist` (table `waitlist`, rules in `shared/utils/waitlist.ts`). A hidden `website` field and a fill time under 2.5 s are answered "ok" without saving; more than 5 applications per IP per hour get 429; the same contact again keeps the first row. "What you do" is free text (`specialty`). Kyrgyzstan and Canada type their `city`; another country types `place` ("Almaty, Kazakhstan"). Store links for the download buttons come from `NUXT_PUBLIC_APP_STORE_URL` and `NUXT_PUBLIC_GOOGLE_PLAY_URL`.
 
+## Deploy
+
+- **Staging** (`develop`): Vercel, preset picked by Vercel, cron from `vercel.json` calls `/api/cron/purge-accounts` with `CRON_SECRET`.
+- **Production** (`main`): Cloudflare Worker `seene-web` at `getseene.app` (and `www`), built by Workers Builds: root directory = repo root, build `NITRO_PRESET=cloudflare_module pnpm web build`, deploy `pnpm --filter @seene/web exec wrangler deploy`. `nuxt.config.ts` switches to the Cloudflare settings only when `NITRO_PRESET=cloudflare_module`; Nitro merges `wrangler.jsonc` into `.output/server/wrangler.json`. The daily account purge runs as the Nitro task `accounts:purge` on a Cron Trigger (same pattern in `scheduledTasks` and `wrangler.jsonc`).
+- Production variables: `NUXT_SUPABASE_URL` and `NUXT_PUBLIC_SITE_URL` in `wrangler.jsonc` `vars` (a deploy overwrites dashboard vars), `NUXT_SUPABASE_SERVICE_ROLE_KEY` and `NUXT_PHONE_VERIFICATION_TOKEN_SECRET` as Worker secrets. `NUXT_PUBLIC_SITE_URL` must also be a build variable: it is fixed at build.
+- `@nuxt/content` wants a D1 database on Cloudflare; none is bound, because every page that reads it (`/privacy`, `/terms` in every language) is prerendered. A new page that queries content at runtime needs prerendering or a D1 binding `DB`.
+- Try a Cloudflare build locally: `NITRO_PRESET=cloudflare_module pnpm web build`, then `npx wrangler dev` in `apps/web`.
+
 ## Phone Numbers — strict format rule
 
 - **Canonical format:** E.164 digits only — country code + national number, **no `+`, no spaces, no punctuation**. Example: `996555123456`.
