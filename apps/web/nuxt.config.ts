@@ -1,4 +1,9 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
+
+// Production runs on Cloudflare Workers (built with NITRO_PRESET=cloudflare_module,
+// see wrangler.jsonc); staging runs on Vercel with the preset Vercel picks.
+const onCloudflare = process.env.NITRO_PRESET?.replace('-', '_') === 'cloudflare_module'
+
 export default defineNuxtConfig({
   modules: [
     '@nuxt/eslint',
@@ -72,7 +77,18 @@ export default defineNuxtConfig({
   nitro: {
     prerender: {
       ignore: [/^\/(fr|ru)\/(en|fr|ru)(\/|$)/]
-    }
+    },
+    ...(onCloudflare && {
+      cloudflare: {
+        // Merges wrangler.jsonc into .output/server/wrangler.json, which
+        // `wrangler deploy` picks up.
+        deployConfig: true,
+        nodeCompat: true
+      },
+      // Cron Trigger in wrangler.jsonc must use the same pattern.
+      experimental: { tasks: true },
+      scheduledTasks: { '0 4 * * *': ['accounts:purge'] }
+    })
   },
 
   eslint: {
