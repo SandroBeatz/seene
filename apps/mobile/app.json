@@ -9,14 +9,14 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/app.icon",
-      "bundleIdentifier": "com.seene.master",
+      "bundleIdentifier": "app.getseene.master",
       "supportsTablet": false,
       "infoPlist": {
         "UIViewControllerBasedStatusBarAppearance": true
       }
     },
     "android": {
-      "package": "com.seene.master",
+      "package": "app.getseene.master",
       "adaptiveIcon": {
         "backgroundColor": "#1D1D1D",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
