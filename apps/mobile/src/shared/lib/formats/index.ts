@@ -20,7 +20,10 @@ export interface FormatContext {
 }
 
 /** UTC ISO → localized clock time. */
-export function formatTime(utcIso: string, ctx: Pick<FormatContext, 'zone' | 'timeFormat'>): string {
+export function formatTime(
+  utcIso: string,
+  ctx: Pick<FormatContext, 'zone' | 'timeFormat'>,
+): string {
   const dt = zonedDateTime(utcIso, ctx.zone);
   return dt.toFormat(ctx.timeFormat === 24 ? 'HH:mm' : 'h:mm a');
 }
@@ -47,13 +50,74 @@ export function formatPrice(
   ctx: Pick<FormatContext, 'currency' | 'locale'>,
 ): string {
   try {
-    return new Intl.NumberFormat(ctx.locale, {
+    return numberFormat(ctx.locale, {
       style: 'currency',
       currency: ctx.currency,
       maximumFractionDigits: 2,
     }).format(amount);
   } catch {
     return `${amount} ${ctx.currency}`;
+  }
+}
+
+const NUMBER_FORMATS = new Map<string, Intl.NumberFormat>();
+
+/** Building a formatter is slow on Hermes, and a calendar page asks for hundreds. */
+function numberFormat(locale: string, options: Intl.NumberFormatOptions): Intl.NumberFormat {
+  const key = `${locale}|${JSON.stringify(options)}`;
+  let format = NUMBER_FORMATS.get(key);
+  if (!format) {
+    format = new Intl.NumberFormat(locale, options);
+    NUMBER_FORMATS.set(key, format);
+  }
+  return format;
+}
+
+/**
+ * Local names ICU lacks on device (Hermes shows the ISO code: "300 KGS"). Keyed by
+ * currency, then language; a missing language falls back to Intl.
+ */
+const LOCAL_CURRENCY_NAMES: Partial<Record<string, Partial<Record<string, string>>>> = {
+  KGS: { ru: 'сом', en: 'som', fr: 'som' },
+  UZS: { ru: 'сум', en: 'sum', fr: 'sum' },
+  KZT: { ru: '₸', en: '₸', fr: '₸' },
+};
+
+function localCurrencyName(currency: string, locale: string): string | undefined {
+  return LOCAL_CURRENCY_NAMES[currency]?.[locale.slice(0, 2)];
+}
+
+/** Amount without forced decimals ("300 сом", "1 250,5 €") — service prices. */
+export function formatAmount(
+  amount: number,
+  ctx: Pick<FormatContext, 'currency' | 'locale'>,
+): string {
+  const local = localCurrencyName(ctx.currency, ctx.locale);
+  if (local) {
+    const number = numberFormat(ctx.locale, { maximumFractionDigits: 2 }).format(amount);
+    return `${number} ${local}`;
+  }
+  try {
+    return numberFormat(ctx.locale, {
+      style: 'currency',
+      currency: ctx.currency,
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 2,
+    }).format(amount);
+  } catch {
+    return `${amount} ${ctx.currency}`;
+  }
+}
+
+/** The currency's local symbol or short name ("сом", "€", "$"), else the ISO code. */
+export function currencySymbol(currency: string, locale: string): string {
+  const local = localCurrencyName(currency, locale);
+  if (local) return local;
+  try {
+    const parts = numberFormat(locale, { style: 'currency', currency }).formatToParts(0);
+    return parts.find((part) => part.type === 'currency')?.value ?? currency;
+  } catch {
+    return currency;
   }
 }
 

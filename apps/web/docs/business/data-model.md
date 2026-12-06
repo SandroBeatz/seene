@@ -1,12 +1,12 @@
 ---
-version: 2.0
-date: 2026-05-05
+version: 2.6
+date: 2026-10-27
 category: business
 ---
 
 # Data Model
 
-> Version 2.0 · 2026-05-05 · [Business](../)
+> Version 2.5 · 2026-10-24 · [Business](../)
 
 ## Overview
 
@@ -48,25 +48,44 @@ Identity, location, and availability data for the master. Populated once at the 
 
 ### Schema
 
-| Column            | Type          | Nullable | Default             | Description                                          |
-| ----------------- | ------------- | -------- | ------------------- | ---------------------------------------------------- |
-| `id`              | `uuid`        | NO       | `gen_random_uuid()` | Primary key                                          |
-| `user_id`         | `uuid`        | NO       | —                   | FK → `auth.users.id`; one profile per auth user      |
-| `first_name`      | `text`        | NO       | —                   | From onboarding Step 2                               |
-| `last_name`       | `text`        | NO       | —                   | From onboarding Step 2                               |
-| `phone`           | `text`        | NO       | —                   | International format, from Step 2                    |
-| `username`        | `text`        | NO       | —                   | Unique; forms public URL `seene.app/<username>`      |
-| `specializations` | `text[]`      | NO       | —                   | Array of category keys (see details below)           |
-| `country`         | `text`        | NO       | `''`                | ISO 3166-1 alpha-2 code or full country name         |
-| `address`         | `text`        | YES      | `null`              | Street address                                       |
-| `house_number`    | `text`        | YES      | `null`              | House/building number                                |
-| `zip_code`        | `text`        | YES      | `null`              | Postal code                                          |
-| `city`            | `text`        | YES      | `null`              | City name                                            |
-| `place_id`        | `text`        | YES      | `null`              | Google Places ID; used for geocoding and map display |
-| `works_at_place`  | `boolean`     | NO       | `true`              | Master accepts clients at their own address          |
-| `can_travel`      | `boolean`     | NO       | `false`             | Master can travel to client's location               |
-| `schedule`        | `jsonb`       | NO       | —                   | Weekly schedule with timezone (see structure below)  |
-| `created_at`      | `timestamptz` | NO       | `now()`             | Row creation timestamp                               |
+| Column              | Type          | Nullable | Default             | Description                                                                                    |
+| ------------------- | ------------- | -------- | ------------------- | ---------------------------------------------------------------------------------------------- |
+| `id`                | `uuid`        | NO       | `gen_random_uuid()` | Primary key                                                                                    |
+| `user_id`           | `uuid`        | NO       | —                   | FK → `auth.users.id`; one profile per auth user                                                |
+| `first_name`        | `text`        | NO       | —                   | From onboarding Step 2                                                                         |
+| `last_name`         | `text`        | NO       | —                   | From onboarding Step 2                                                                         |
+| `phone`             | `text`        | YES      | —                   | Optional since 2026-10-27 (not asked at onboarding; added in settings)                         |
+| `username`          | `text`        | NO       | —                   | Unique; forms public URL `getseene.app/<username>` (format below)                              |
+| `specializations`   | `text[]`      | NO       | —                   | Array of category keys (see details below)                                                     |
+| `country`           | `text`        | NO       | `''`                | ISO 3166-1 alpha-2 code or full country name                                                   |
+| `address`           | `text`        | YES      | `null`              | Street address                                                                                 |
+| `house_number`      | `text`        | YES      | `null`              | House/building number                                                                          |
+| `zip_code`          | `text`        | YES      | `null`              | Postal code                                                                                    |
+| `city`              | `text`        | YES      | `null`              | City name                                                                                      |
+| `place_id`          | `text`        | YES      | `null`              | Google Places ID; used for geocoding and map display                                           |
+| `works_at_place`    | `boolean`     | NO       | `true`              | Master accepts clients at their own address                                                    |
+| `can_travel`        | `boolean`     | NO       | `false`             | Master can travel to client's location                                                         |
+| `schedule`          | `jsonb`       | NO       | —                   | Weekly schedule with timezone (see structure below)                                            |
+| `created_at`        | `timestamptz` | NO       | `now()`             | Row creation timestamp                                                                         |
+| `cover_url`         | `text`        | YES      | `null`              | Page poster, public URL in the `master-media` bucket                                           |
+| `experience_years`  | `smallint`    | YES      | `null`              | Years of experience, 0–80                                                                      |
+| `show_visits_count` | `boolean`     | NO       | `false`             | Show the number of visits on the public page                                                   |
+| `map_url`           | `text`        | YES      | `null`              | Link for the "Map" button                                                                      |
+| `is_verified`       | `boolean`     | NO       | `false`             | "Verified master" badge. Set by Seene; a trigger ignores changes from the master's own session |
+
+`bio` is limited to 600 characters (`master_profile_bio_length`).
+
+### `username` format
+
+The page lives at `/<username>`, so the rule is strict and enforced in three places that must stay in
+sync: the `master_profile_username_format` CHECK, `shared/utils/username.ts` (web) and
+`isUsernameSyntaxValid` (master app).
+
+- lowercase `a–z`, digits, `_` and `-`; 3–30 characters; starts with a letter or digit;
+- **no dots** (they read as a file extension in a URL);
+- site paths are reserved: `about`, `admin`, `api`, `app`, `assets`, `blog`, `book`, `booking`,
+  `calculator`, `compare`, `help`, `login`, `master`, `masters`, `pricing`, `privacy`, `seene`,
+  `signup`, `static`, `support`, `terms`, `waitlist`, `www` (plus locale prefixes).
 
 ### Constraints & indexes
 
@@ -87,19 +106,26 @@ CREATE POLICY "Users can manage own profile"
 
 ### `specializations` — `text[]`
 
-Array of service category keys. Order is not significant. At least one value is required (client-side validation).
+Array of profession keys. Order is not significant. At least one value, all from `public.specialization_keys()` (CHECK `master_profile_specializations_valid`).
 
-| Key               | English             | Russian         |
-| ----------------- | ------------------- | --------------- |
-| `makeup`          | Make-up             | Макияж          |
-| `hair`            | Hair                | Волосы          |
-| `nails`           | Nails               | Ногти           |
-| `barber`          | Barber              | Барбер          |
-| `massage`         | Massage             | Массаж          |
-| `tattoo_piercing` | Tattoo and piercing | Тату и пирсинг  |
-| `depilation`      | Depilation          | Депиляция       |
-| `cosmetology`     | Cosmetology         | Косметология    |
-| `brows_lashes`    | Brows and eyelashes | Брови и ресницы |
+| Key                | English          | Russian              |
+| ------------------ | ---------------- | -------------------- |
+| `lashes`           | Lashes           | Ресницы              |
+| `brows`            | Brows            | Брови                |
+| `manicure`         | Manicure         | Маникюр              |
+| `pedicure`         | Pedicure         | Педикюр              |
+| `hair`             | Haircuts & hair  | Стрижка и волосы     |
+| `barbers`          | Barbers          | Барберы              |
+| `makeup`           | Makeup           | Макияж и визаж       |
+| `skincare`         | Skincare         | Косметология         |
+| `hair_removal`     | Hair removal     | Депиляция и эпиляция |
+| `massage`          | Massage          | Массаж               |
+| `permanent_makeup` | Permanent makeup | Перманентный макияж  |
+| `tattoo`           | Tattoo           | Тату                 |
+| `piercing`         | Piercing         | Пирсинг              |
+| `pet_grooming`     | Pet grooming     | Груминг              |
+
+Until 2026-10-27 there were 9 broad keys; `20261027200000_onboarding_redesign` mapped them (`nails` → `manicure`+`pedicure`, `tattoo_piercing` → `tattoo`+`piercing`, `brows_lashes` → `brows`+`lashes`, `depilation` → `hair_removal`, `cosmetology` → `skincare`, `barber` → `barbers`).
 
 Display names are resolved at render time from i18n — only keys are stored.
 
@@ -139,16 +165,22 @@ Per-master display and behaviour preferences. Created via upsert at the end of o
 
 ### Schema
 
-| Column                       | Type          | Nullable | Default             | Constraint | Description                                           |
-| ---------------------------- | ------------- | -------- | ------------------- | ---------- | ----------------------------------------------------- |
-| `id`                         | `uuid`        | NO       | `gen_random_uuid()` | PK         | —                                                     |
-| `user_id`                    | `uuid`        | NO       | —                   | UNIQUE, FK | FK → `auth.users.id`                                  |
-| `time_format`                | `smallint`    | NO       | `24`                | —          | `12` (AM/PM) or `24` (HH:MM)                          |
-| `calendar_first_day`         | `smallint`    | NO       | `1`                 | `0–6`      | Week start: 0=Sunday … 6=Saturday                     |
-| `calendar_slot_step_minutes` | `smallint`    | NO       | `15`                | `1–120`    | Calendar time grid resolution in minutes              |
-| `default_calendar_view`      | `text`        | NO       | `'timeGridWeek'`    | enum check | One of: `dayGridMonth`, `timeGridWeek`, `timeGridDay` |
-| `created_at`                 | `timestamptz` | NO       | `now()`             | —          | —                                                     |
-| `updated_at`                 | `timestamptz` | NO       | `now()`             | —          | Application-maintained, not a trigger                 |
+| Column                       | Type          | Nullable | Default             | Constraint     | Description                                                                                                |
+| ---------------------------- | ------------- | -------- | ------------------- | -------------- | ---------------------------------------------------------------------------------------------------------- |
+| `id`                         | `uuid`        | NO       | `gen_random_uuid()` | PK             | —                                                                                                          |
+| `user_id`                    | `uuid`        | NO       | —                   | UNIQUE, FK     | FK → `auth.users.id`                                                                                       |
+| `time_format`                | `smallint`    | NO       | `24`                | —              | `12` (AM/PM) or `24` (HH:MM)                                                                               |
+| `calendar_first_day`         | `smallint`    | NO       | `1`                 | `0–6`          | Week start: 0=Sunday … 6=Saturday                                                                          |
+| `calendar_slot_step_minutes` | `smallint`    | NO       | `15`                | `1–120`        | Calendar time grid resolution in minutes                                                                   |
+| `default_calendar_view`      | `text`        | NO       | `'timeGridWeek'`    | enum check     | One of: `dayGridMonth`, `timeGridWeek`, `timeGridDay`                                                      |
+| `created_at`                 | `timestamptz` | NO       | `now()`             | —              | —                                                                                                          |
+| `updated_at`                 | `timestamptz` | NO       | `now()`             | —              | Application-maintained, not a trigger                                                                      |
+| `page_theme`                 | `text`        | NO       | `'light'`           | `light`/`dark` | Theme of the public page (`theme` is the master app's own theme)                                           |
+| `page_accent`                | `text`        | NO       | `'rose'`            | preset or hex  | Accent color: `rose`, `powder`, `lavender`, `sage`, `terracotta`, `graphite`, `gold`, `black` or `#RRGGBB` |
+| `booking_horizon_days`       | `smallint`    | NO       | `14`                | `1–90`         | How many days ahead clients can book                                                                       |
+| `cancel_window_hours`        | `smallint`    | NO       | `12`                | `0–168`        | Cancel by link allowed up to N hours before the visit                                                      |
+| `vacation_from`              | `date`        | YES      | `null`              | —              | Vacation start; online booking is paused                                                                   |
+| `vacation_until`             | `date`        | YES      | `null`              | `>= from`      | Vacation end, inclusive                                                                                    |
 
 ### Row-Level Security
 
@@ -209,20 +241,26 @@ Individual services that a master offers — e.g. "Manicure", "Haircut & Blowdry
 
 ### Schema
 
-| Column        | Type          | Nullable | Default             | Description                                             |
-| ------------- | ------------- | -------- | ------------------- | ------------------------------------------------------- |
-| `id`          | `uuid`        | NO       | `gen_random_uuid()` | Primary key                                             |
-| `user_id`     | `uuid`        | NO       | —                   | FK → `auth.users.id`                                    |
-| `category_id` | `uuid`        | YES      | `null`              | FK → `service_category.id`; SET NULL on category delete |
-| `name`        | `text`        | NO       | —                   | Service display name                                    |
-| `description` | `text`        | YES      | `null`              | Optional description                                    |
-| `duration`    | `integer`     | NO       | —                   | Duration in minutes                                     |
-| `price`       | `numeric`     | NO       | —                   | Price (currency determined by master's locale)          |
-| `color`       | `text`        | NO       | `'#a78bfa'`         | Hex color for calendar rendering                        |
-| `is_active`   | `boolean`     | NO       | `true`              | Whether the service is available for booking            |
-| `sort_order`  | `integer`     | NO       | `0`                 | Controls display ordering                               |
-| `created_at`  | `timestamptz` | NO       | `now()`             | —                                                       |
-| `updated_at`  | `timestamptz` | NO       | `now()`             | Application-maintained                                  |
+| Column           | Type          | Nullable | Default             | Description                                                                   |
+| ---------------- | ------------- | -------- | ------------------- | ----------------------------------------------------------------------------- |
+| `id`             | `uuid`        | NO       | `gen_random_uuid()` | Primary key                                                                   |
+| `user_id`        | `uuid`        | NO       | —                   | FK → `auth.users.id`                                                          |
+| `category_id`    | `uuid`        | YES      | `null`              | FK → `service_category.id`; SET NULL on category delete                       |
+| `name`           | `text`        | NO       | —                   | Service display name                                                          |
+| `description`    | `text`        | YES      | `null`              | Optional description                                                          |
+| `duration`       | `integer`     | NO       | —                   | Duration in minutes                                                           |
+| `price`          | `numeric`     | NO       | —                   | Price (currency determined by master's locale)                                |
+| `color`          | `text`        | NO       | `'#a78bfa'`         | Hex color for calendar rendering                                              |
+| `is_active`      | `boolean`     | NO       | `true`              | Whether the service is available for booking                                  |
+| `sort_order`     | `integer`     | NO       | `0`                 | Controls display ordering                                                     |
+| `created_at`     | `timestamptz` | NO       | `now()`             | —                                                                             |
+| `updated_at`     | `timestamptz` | NO       | `now()`             | Application-maintained                                                        |
+| `photo_url`      | `text`        | YES      | `null`              | Photo in the public service list (`master-media` bucket)                      |
+| `price_from`     | `boolean`     | NO       | `false`             | Show the price as "from <price>"                                              |
+| `show_online`    | `boolean`     | NO       | `true`              | `false`: listed on the page, not bookable online                              |
+| `specialization` | `text`        | YES      | `null`              | Profession ("section") the service belongs to; one of `specialization_keys()` |
+
+A service with `price = 0` **and** `show_online = false` is a draft (saved without a price at onboarding): the public page (`/api/master/[username]`) does not return it until the master sets a price.
 
 ### Constraints & indexes
 
@@ -248,19 +286,22 @@ The master's address book. Each entry represents a person who has had or may hav
 
 ### Schema
 
-| Column       | Type          | Nullable | Default             | Description                                           |
-| ------------ | ------------- | -------- | ------------------- | ----------------------------------------------------- |
-| `id`         | `uuid`        | NO       | `gen_random_uuid()` | Primary key                                           |
-| `user_id`    | `uuid`        | NO       | —                   | FK → `auth.users.id`                                  |
-| `first_name` | `text`        | NO       | —                   | —                                                     |
-| `last_name`  | `text`        | YES      | `null`              | Optional                                              |
-| `phone`      | `text`        | NO       | —                   | Required; unique per master (see index below)         |
-| `email`      | `text`        | YES      | `null`              | Optional                                              |
-| `birthday`   | `date`        | YES      | `null`              | Optional                                              |
-| `notes`      | `text`        | YES      | `null`              | Free-text master notes                                |
-| `source`     | `text`        | NO       | `'manual'`          | How this client was added (currently only `'manual'`) |
-| `created_at` | `timestamptz` | NO       | `now()`             | —                                                     |
-| `updated_at` | `timestamptz` | NO       | `now()`             | Application-maintained                                |
+| Column              | Type          | Nullable | Default             | Description                                                     |
+| ------------------- | ------------- | -------- | ------------------- | --------------------------------------------------------------- |
+| `id`                | `uuid`        | NO       | `gen_random_uuid()` | Primary key                                                     |
+| `user_id`           | `uuid`        | NO       | —                   | FK → `auth.users.id`                                            |
+| `first_name`        | `text`        | NO       | —                   | —                                                               |
+| `last_name`         | `text`        | YES      | `null`              | Optional                                                        |
+| `phone`             | `text`        | NO       | —                   | Required; unique per master (see index below)                   |
+| `email`             | `text`        | YES      | `null`              | Optional                                                        |
+| `birthday`          | `date`        | YES      | `null`              | Optional                                                        |
+| `notes`             | `text`        | YES      | `null`              | Free-text master notes                                          |
+| `source`            | `text`        | NO       | `'manual'`          | How this client was added: `'manual'` or `'online_booking'`     |
+| `blocked`           | `boolean`     | NO       | `false`             | Blacklist: online booking is refused without a reason           |
+| `reminders_consent` | `boolean`     | NO       | `false`             | Agreed to service messages (reminders) on the booking form      |
+| `marketing_consent` | `boolean`     | NO       | `false`             | Agreed to messages about next visits and offers; off by default |
+| `created_at`        | `timestamptz` | NO       | `now()`             | —                                                               |
+| `updated_at`        | `timestamptz` | NO       | `now()`             | Application-maintained                                          |
 
 ### Constraints & indexes
 
@@ -285,25 +326,47 @@ A client **cannot be deleted** if they have existing appointments — the `appoi
 
 ---
 
+## `portfolio_item`
+
+Photos in the "Works" block of the public page. Public read, owner writes (same policies as `service`).
+
+| Column       | Type          | Nullable | Default             | Description                                       |
+| ------------ | ------------- | -------- | ------------------- | ------------------------------------------------- |
+| `id`         | `uuid`        | NO       | `gen_random_uuid()` | Primary key                                       |
+| `user_id`    | `uuid`        | NO       | —                   | FK → `auth.users.id`, cascade                     |
+| `photo_url`  | `text`        | NO       | —                   | Public URL in the `master-media` bucket           |
+| `service_id` | `uuid`        | YES      | `null`              | FK → `service.id`, SET NULL; caption of the photo |
+| `sort_order` | `integer`     | NO       | `0`                 | Display order                                     |
+| `created_at` | `timestamptz` | NO       | `now()`             | —                                                 |
+
+Files for the poster, portfolio and service photos live in the public `master-media` bucket as
+`<user_id>/<file>`, with owner-only write policies like `avatars`.
+
+---
+
 ## `appointments`
 
 A booking — one master, one client, one or more services, at a specific time.
 
 ### Schema
 
-| Column        | Type          | Nullable | Default             | Constraint | Description                                      |
-| ------------- | ------------- | -------- | ------------------- | ---------- | ------------------------------------------------ |
-| `id`          | `uuid`        | NO       | `gen_random_uuid()` | PK         | —                                                |
-| `user_id`     | `uuid`        | NO       | —                   | FK         | FK → `auth.users.id`                             |
-| `client_id`   | `uuid`        | NO       | —                   | FK         | FK → `client.id`; RESTRICT on client delete      |
-| `service_ids` | `uuid[]`      | NO       | `'{}'::uuid[]`      | —          | Denormalized array of `service.id` values        |
-| `start_at`    | `timestamptz` | NO       | —                   | —          | Appointment start time (stored in UTC)           |
-| `duration`    | `integer`     | NO       | —                   | —          | Total duration in minutes                        |
-| `price`       | `numeric`     | YES      | `null`              | —          | Override price; `null` means use sum of services |
-| `status`      | `text`        | NO       | `'pending'`         | enum check | See status values below                          |
-| `notes`       | `text`        | YES      | `null`              | —          | Master's notes for this appointment              |
-| `created_at`  | `timestamptz` | NO       | `now()`             | —          | —                                                |
-| `updated_at`  | `timestamptz` | NO       | `now()`             | —          | Application-maintained                           |
+| Column             | Type          | Nullable | Default             | Constraint | Description                                                           |
+| ------------------ | ------------- | -------- | ------------------- | ---------- | --------------------------------------------------------------------- |
+| `id`               | `uuid`        | NO       | `gen_random_uuid()` | PK         | —                                                                     |
+| `user_id`          | `uuid`        | NO       | —                   | FK         | FK → `auth.users.id`                                                  |
+| `client_id`        | `uuid`        | NO       | —                   | FK         | FK → `client.id`; RESTRICT on client delete                           |
+| `service_ids`      | `uuid[]`      | NO       | `'{}'::uuid[]`      | —          | Denormalized array of `service.id` values                             |
+| `start_at`         | `timestamptz` | NO       | —                   | —          | Appointment start time (stored in UTC)                                |
+| `duration`         | `integer`     | NO       | —                   | —          | Total duration in minutes                                             |
+| `price`            | `numeric`     | YES      | `null`              | —          | Override price; `null` means use sum of services                      |
+| `status`           | `text`        | NO       | `'pending'`         | enum check | See status values below                                               |
+| `notes`            | `text`        | YES      | `null`              | —          | Master's notes for this appointment                                   |
+| `cancelled_at`     | `timestamptz` | YES      | `null`              | —          | When it was cancelled                                                 |
+| `cancelled_by`     | `text`        | YES      | `null`              | check      | `client` (by link) or `master`; `null` on older rows                  |
+| `cancel_reason`    | `text`        | YES      | `null`              | ≤ 200      | Optional reason the client typed                                      |
+| `rescheduled_from` | `uuid`        | YES      | `null`              | FK         | The appointment this one replaced (client moved it by link); SET NULL |
+| `created_at`       | `timestamptz` | NO       | `now()`             | —          | —                                                                     |
+| `updated_at`       | `timestamptz` | NO       | `now()`             | —          | Application-maintained                                                |
 
 ### `status` values
 
@@ -343,6 +406,25 @@ CREATE POLICY "Master manages own appointments"
   USING (auth.uid() = user_id);
 ```
 
+### Personal link: `booking_link`
+
+The confirmation and the reminder carry a personal link `/c/<token>` that opens one appointment
+without signing in, to cancel or move it. Server-only table (RLS on, no policies).
+
+| Column           | Type          | Description                                                     |
+| ---------------- | ------------- | --------------------------------------------------------------- |
+| `appointment_id` | `uuid`        | FK → `appointments.id`, cascade                                 |
+| `token_hash`     | `text`        | SHA-256 of the 256-bit random token (unique); never the token   |
+| `expires_at`     | `timestamptz` | Visit start + 24 h; after that the page says "visit has passed" |
+
+One appointment can have several links (confirmation, reminder, a repeated tap). Functions:
+
+- `cancel_appointment_by_link(token_hash, reason)` cancels while `master_settings.cancel_window_hours`
+  (12 by default) has not started; raises `link_not_found`, `cancel_window_closed`, `not_cancellable`.
+- `create_appointment_from_booking(…, p_link_hash, p_replaces_hash)` saves the new link and, for a
+  move, cancels the old appointment after creating the new one, in one transaction
+  (`reschedule_unavailable` if the old one is not hers or can no longer be cancelled).
+
 ---
 
 ## `time_block`
@@ -379,6 +461,42 @@ CREATE POLICY "Master manages own time blocks"
   ON public.time_block FOR ALL
   USING (auth.uid() = user_id);
 ```
+
+---
+
+## `waitlist`
+
+Applications from the founding masters form on the homepage (`#join`). Not linked to a master account: these are people who do not use Seene yet. Written only by `POST /api/waitlist` with the service role.
+
+### Schema
+
+| Column       | Type          | Nullable | Default             | Description                                                    |
+| ------------ | ------------- | -------- | ------------------- | -------------------------------------------------------------- |
+| `id`         | `uuid`        | NO       | `gen_random_uuid()` | Primary key                                                    |
+| `name`       | `text`        | NO       | —                   | Her name, 1–60 characters                                      |
+| `contact`    | `text`        | NO       | —                   | Instagram handle or WhatsApp number as typed, 2–100 characters |
+| `country`    | `text`        | NO       | —                   | `kg`, `ca` or `other`: the visitor's market (IP or her choice) |
+| `city`       | `text`        | YES      | `null`              | The city as typed for `kg` / `ca`, 2–100 characters            |
+| `place`      | `text`        | YES      | `null`              | "Country and city" as typed for `other`, 2–100 characters      |
+| `specialty`  | `text`        | NO       | —                   | What she does, as typed ("nails, brows"), 2–100 characters     |
+| `locale`     | `text`        | NO       | `'en'`              | Site language she applied in (`en`, `fr`, `ru`)                |
+| `ip_hash`    | `text`        | YES      | `null`              | SHA-256 of the IP with the server secret, for the hourly limit |
+| `ip_country` | `text`        | YES      | `null`              | Two-letter country from the CDN header, for statistics         |
+| `created_at` | `timestamptz` | NO       | `now()`             | —                                                              |
+
+### Constraints & indexes
+
+| Name                       | Type         | Columns                 | Notes                                      |
+| -------------------------- | ------------ | ----------------------- | ------------------------------------------ |
+| `waitlist_pkey`            | PRIMARY KEY  | `id`                    | —                                          |
+| `waitlist_contact_unique`  | UNIQUE INDEX | `lower(btrim(contact))` | A repeated application keeps the first row |
+| `waitlist_ip_created_idx`  | INDEX        | `ip_hash, created_at`   | At most 5 applications per IP per hour     |
+| `waitlist_country_check`   | CHECK        | `country`               | `kg`, `ca`, `other`                        |
+| `waitlist_city_by_country` | CHECK        | `country, city, place`  | `city` for `kg`/`ca`, `place` for `other`  |
+
+### Row-Level Security
+
+RLS enabled, no policies, `anon` and `authenticated` revoked: only the server reads and writes it. Spam protection is in the route: a hidden field, a minimum fill time and the IP limit.
 
 ---
 

@@ -1,6 +1,12 @@
-import type { MasterPaymentType, MasterSettings, PaymentTypeKind } from '#shared/types/master'
+import type {
+  MasterPageData,
+  MasterPaymentType,
+  MasterSettings,
+  PaymentTypeKind
+} from '#shared/types/master'
+import { getProfileSchedule, utcMsToLocalDate } from '../../utils/slots'
 
-const PAYMENT_KINDS = new Set<PaymentTypeKind>(['cash', 'card', 'custom'])
+const PAYMENT_KINDS = new Set<PaymentTypeKind>(['cash', 'card', 'transfer', 'qr', 'custom'])
 
 const DEFAULT_SETTINGS: MasterSettings = {
   language: 'en',
@@ -11,7 +17,16 @@ const DEFAULT_SETTINGS: MasterSettings = {
   booking_default_status: 'pending',
   booking_buffer_minutes: 0,
   booking_min_notice_minutes: 0,
-  calendar_slot_step_minutes: 15
+  calendar_slot_step_minutes: 15,
+  page_theme: DEFAULT_PAGE_THEME,
+  page_accent: DEFAULT_PAGE_ACCENT,
+  booking_horizon_days: 14,
+  cancel_window_hours: 12,
+  allow_client_reschedule: true,
+  booking_show_prices: true,
+  booking_allow_comment: true,
+  vacation_from: null,
+  vacation_until: null
 }
 
 const LANGUAGES = new Set<MasterSettings['language']>(['en', 'fr', 'ru'])
@@ -26,6 +41,14 @@ type MasterSettingsRow = {
   booking_buffer_minutes: number | null
   booking_min_notice_minutes: number | null
   calendar_slot_step_minutes: number | null
+  page_theme: string | null
+  page_accent: string | null
+  booking_horizon_days: number | null
+  cancel_window_hours: number | null
+  allow_client_reschedule: boolean | null
+  booking_show_prices: boolean | null
+  booking_allow_comment: boolean | null
+  show_portfolio: boolean | null
 }
 
 /**
@@ -49,13 +72,33 @@ function resolveSettings(row: MasterSettingsRow | null): MasterSettings {
     booking_min_notice_minutes:
       row.booking_min_notice_minutes ?? DEFAULT_SETTINGS.booking_min_notice_minutes,
     calendar_slot_step_minutes:
-      row.calendar_slot_step_minutes ?? DEFAULT_SETTINGS.calendar_slot_step_minutes
+      row.calendar_slot_step_minutes ?? DEFAULT_SETTINGS.calendar_slot_step_minutes,
+    page_theme: resolvePageTheme(row.page_theme),
+    page_accent: row.page_accent ?? DEFAULT_SETTINGS.page_accent,
+    booking_horizon_days: row.booking_horizon_days ?? DEFAULT_SETTINGS.booking_horizon_days,
+    cancel_window_hours: row.cancel_window_hours ?? DEFAULT_SETTINGS.cancel_window_hours,
+    allow_client_reschedule:
+      row.allow_client_reschedule ?? DEFAULT_SETTINGS.allow_client_reschedule,
+    booking_show_prices: row.booking_show_prices ?? DEFAULT_SETTINGS.booking_show_prices,
+    booking_allow_comment: row.booking_allow_comment ?? DEFAULT_SETTINGS.booking_allow_comment,
+    vacation_from: null,
+    vacation_until: null
+  }
+}
+
+/** A vacation block as its first and last days in the master's zone; its end is exclusive. */
+function vacationDays(block: { start_at: string; end_at: string } | null, timezone: string) {
+  if (!block) return {}
+  return {
+    vacation_from: utcMsToLocalDate(new Date(block.start_at).getTime(), timezone),
+    vacation_until: utcMsToLocalDate(new Date(block.end_at).getTime() - 1, timezone)
   }
 }
 
 export default defineEventHandler(async (event) => {
   const username = getRouterParam(event, 'username')
-  const supabase = useSupabase()
+  // Service role: this route selects only the columns the public page shows.
+  const supabase = useServiceSupabase()
 
   if (!username) {
     throw createError({ statusCode: 400, message: 'Username is required' })
@@ -64,47 +107,92 @@ export default defineEventHandler(async (event) => {
   const { data: profile, error: profileError } = await supabase
     .from('master_profile')
     .select(
-      'id, user_id, first_name, last_name, username, specializations, city, address, house_number, zip_code, country, works_at_place, can_travel, avatar_url, bio, whatsapp, telegram, instagram, tiktok, contact_email'
+      'id, user_id, first_name, last_name, username, specializations, city, address, house_number, zip_code, country, works_at_place, can_travel, avatar_url, bio, whatsapp, telegram, instagram, tiktok, contact_email, cover_url, experience_years, show_visits_count, map_url, is_verified, schedule'
     )
     .eq('username', username)
+    .is('deactivated_at', null)
     .single()
 
   if (profileError || !profile) {
     throw createError({ statusCode: 404, message: 'Master not found' })
   }
 
-  // master_settings has no public read policy (owner-only RLS), so it must be
-  // read with the service-role client. Profile/services are public-readable.
-  const serviceSupabase = useServiceSupabase()
+  const { schedule, ...publicProfile } = profile
+  const parsedSchedule = getProfileSchedule(schedule)
 
-  const [{ data: categories }, { data: services }, { data: settingsRow }, { data: paymentRows }] =
-    await Promise.all([
-      supabase
-        .from('service_category')
-        .select('id, name, sort_order')
-        .eq('user_id', profile.user_id)
-        .order('sort_order'),
-      supabase
-        .from('service')
-        .select('id, category_id, name, description, duration, price, color, sort_order')
-        .eq('user_id', profile.user_id)
-        .eq('is_active', true)
-        .order('sort_order'),
-      serviceSupabase
-        .from('master_settings')
-        .select(
-          'language, currency, time_format, date_format, online_booking_enabled, booking_default_status, booking_buffer_minutes, booking_min_notice_minutes, calendar_slot_step_minutes'
-        )
-        .eq('user_id', profile.user_id)
-        .maybeSingle(),
-      // payment_type is owner-only (RLS), so it needs the service-role client.
-      serviceSupabase
-        .from('payment_type')
-        .select('id, kind, name, color, is_active, sort_order')
-        .eq('user_id', profile.user_id)
-        .eq('is_active', true)
-        .order('sort_order')
-    ])
+  const [
+    { data: categories },
+    { data: services },
+    { data: settingsRow },
+    { data: paymentRows },
+    { data: portfolio },
+    { count: visitsCount },
+    { data: vacationBlock }
+  ] = await Promise.all([
+    supabase
+      .from('service_category')
+      .select('id, name, sort_order')
+      .eq('user_id', profile.user_id)
+      .order('sort_order'),
+    supabase
+      .from('service')
+      .select(
+        'id, category_id, name, description, duration, price, color, sort_order, photo_url, price_from, show_online'
+      )
+      .eq('user_id', profile.user_id)
+      .eq('is_active', true)
+      // A price-less service saved at onboarding (price 0, not bookable online) is a
+      // draft: hidden from the public page until the master sets a price.
+      .or('price.gt.0,show_online.eq.true')
+      .order('sort_order'),
+    supabase
+      .from('master_settings')
+      .select(
+        'language, currency, time_format, date_format, online_booking_enabled, booking_default_status, booking_buffer_minutes, booking_min_notice_minutes, calendar_slot_step_minutes, page_theme, page_accent, booking_horizon_days, cancel_window_hours, allow_client_reschedule, booking_show_prices, booking_allow_comment, show_portfolio'
+      )
+      .eq('user_id', profile.user_id)
+      .maybeSingle(),
+    supabase
+      .from('payment_type')
+      .select('id, kind, name, color, is_active, sort_order')
+      .eq('user_id', profile.user_id)
+      .eq('is_active', true)
+      .order('sort_order'),
+    supabase
+      .from('portfolio_item')
+      .select('id, photo_url, caption, service_id, sort_order')
+      .eq('user_id', profile.user_id)
+      .order('sort_order'),
+    // Past visits that happened: shown only when the master turned the counter on.
+    profile.show_visits_count
+      ? supabase
+          .from('appointments')
+          .select('id', { count: 'exact', head: true })
+          .eq('user_id', profile.user_id)
+          .in('status', ['confirmed', 'completed'])
+          .lt('start_at', new Date().toISOString())
+      : Promise.resolve({ count: null }),
+    // The vacation that closes booking now or next.
+    supabase
+      .from('time_block')
+      .select('start_at, end_at')
+      .eq('user_id', profile.user_id)
+      .eq('kind', 'vacation')
+      .eq('close_online', true)
+      .gt('end_at', new Date().toISOString())
+      .order('start_at')
+      .limit(1)
+      .maybeSingle()
+  ])
+
+  // Public data, so the CDN answers most visits without a trip to the database. A
+  // change on the page shows within 30 s; a page nobody opened refreshes on the
+  // visit after next. Booking re-checks everything on the server.
+  setResponseHeader(
+    event,
+    'Cache-Control',
+    'public, max-age=0, s-maxage=30, stale-while-revalidate=300'
+  )
 
   const paymentTypes: MasterPaymentType[] = (paymentRows ?? []).map((row) => ({
     id: row.id,
@@ -114,10 +202,18 @@ export default defineEventHandler(async (event) => {
   }))
 
   return {
-    profile,
-    settings: resolveSettings(settingsRow),
+    profile: publicProfile,
+    settings: {
+      ...resolveSettings(settingsRow),
+      ...vacationDays(vacationBlock, parsedSchedule?.timezone ?? 'UTC')
+    },
     categories: categories ?? [],
     services: services ?? [],
-    payment_types: paymentTypes
-  }
+    payment_types: paymentTypes,
+    // Hidden means not sent at all, so the cover can't fall back to a hidden photo either.
+    portfolio: settingsRow?.show_portfolio === false ? [] : (portfolio ?? []),
+    working_hours: summarizeWorkingHours(parsedSchedule?.days),
+    timezone: parsedSchedule?.timezone ?? 'UTC',
+    visits_count: profile.show_visits_count ? (visitsCount ?? 0) : null
+  } satisfies MasterPageData
 })

@@ -4,7 +4,13 @@
  * sale (erases revenue) — callers must confirm destructive deletes in the UI.
  */
 import { supabase } from '@/shared/api/supabase';
-import type { Appointment, CreateAppointmentDto, UpdateAppointmentDto } from '../model/types';
+import type {
+  ClientAppointment,
+  Appointment,
+  CreateAppointmentDto,
+  UpdateAppointmentDto,
+  VisitHistoryRow,
+} from '../model/types';
 
 /** Appointments starting within [fromIso, toIso). */
 export async function listAppointmentsByRange(
@@ -21,6 +27,40 @@ export async function listAppointmentsByRange(
     .order('start_at');
   if (error) throw error;
   return data as Appointment[];
+}
+
+/**
+ * Every visit since `fromIso` reduced to who and when: finished ones (a client's
+ * rhythm) and booked ones (a visit ahead). Feeds "Пора позвать".
+ */
+/** Every appointment of a client, newest first, with the checkout amount. */
+export async function listClientAppointments(
+  userId: string,
+  clientId: string,
+): Promise<ClientAppointment[]> {
+  const { data, error } = await supabase
+    .from('appointments')
+    .select('*, sale(amount)')
+    .eq('user_id', userId)
+    .eq('client_id', clientId)
+    .order('start_at', { ascending: false });
+  if (error) throw error;
+  return data.map(({ sale, ...appointment }) => ({
+    ...(appointment as Appointment),
+    paid: sale ? Number(sale.amount) : null,
+  }));
+}
+
+export async function listVisitHistory(userId: string, fromIso: string): Promise<VisitHistoryRow[]> {
+  const { data, error } = await supabase
+    .from('appointments')
+    .select('client_id, start_at, status')
+    .eq('user_id', userId)
+    .in('status', ['completed', 'pending', 'confirmed'])
+    .gte('start_at', fromIso)
+    .order('start_at');
+  if (error) throw error;
+  return data as VisitHistoryRow[];
 }
 
 /** Pending, or confirmed and already started — the master's action list. */
@@ -53,6 +93,18 @@ export async function countClientAppointments(userId: string, clientId: string):
     .select('*', { count: 'exact', head: true })
     .eq('user_id', userId)
     .eq('client_id', clientId);
+  if (error) throw error;
+  return count ?? 0;
+}
+
+/** The client's finished visits (status `completed`) — "14 визитов". */
+export async function countClientVisits(userId: string, clientId: string): Promise<number> {
+  const { count, error } = await supabase
+    .from('appointments')
+    .select('*', { count: 'exact', head: true })
+    .eq('user_id', userId)
+    .eq('client_id', clientId)
+    .eq('status', 'completed');
   if (error) throw error;
   return count ?? 0;
 }

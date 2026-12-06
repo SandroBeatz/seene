@@ -57,7 +57,7 @@ The Supabase database therefore serves **two different audiences**:
 - The **master app** tables (`master_profile`, `master_settings`, `service`, `service_category`,
   `client`, `appointments`, `time_block`, `payment_type`, `sale`, `sale_item`) — accessed by the
   authenticated master, scoped by `auth.uid()`.
-- The **public booking** tables (`bookings`, `availability`, `otp_codes`) — accessed by the Nuxt
+- The **public booking** tables (`otp_codes`) — accessed by the Nuxt
   site on behalf of anonymous clients, via `SECURITY DEFINER` RPCs and service-role server routes.
 
 **This mobile app only owns the master-app tables.** It must, however, understand the public
@@ -74,8 +74,8 @@ product's core value.**
 
 ## Primary scenarios (at a glance)
 
-1. **Auth & onboarding** — register/login (email+password, Google, Apple planned), then a
-   mandatory 5-step onboarding wizard that creates the `master_profile`.
+1. **Auth & onboarding** — sign in with an emailed code (no password), Google, Apple planned, then a
+   mandatory 4-step onboarding that creates the `master_profile` in one write.
 2. **Calendar** — week/day/month views of appointments + time blocks.
 3. **Quick create** — a guided, availability-aware wizard to book an appointment (or block time)
    in ~20–30 seconds from the home screen.

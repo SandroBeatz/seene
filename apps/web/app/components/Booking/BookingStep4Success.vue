@@ -1,83 +1,126 @@
 <script setup lang="ts">
-import type { MasterProfile } from '#shared/types/master'
+import type { MasterPageData } from '#shared/types/master'
 
 const props = defineProps<{
-  username: string
-  profile?: MasterProfile
+  data: MasterPageData
 }>()
 
-const { $ts, $localePath } = useI18n()
-const bookingState = useBookingState(props.username)
+defineEmits<{
+  close: []
+}>()
 
-const { data: masterData } = useMasterData(() => props.username)
-const { formatDateTime } = useMasterFormat(() => masterData.value?.settings)
+const { $ts, getLocale } = useI18n()
+const bookingState = useBookingState(props.data.profile.username)
+const { formatPrice, formatTime } = useMasterFormat(
+  () => props.data.settings,
+  () => props.data.timezone
+)
+const { formatDuration } = useMasterPageFormat(() => props.data.settings)
 
 const booking = computed(() => bookingState.value.booking)
+const profile = computed(() => props.data.profile)
+const confirmed = computed(() => booking.value?.status === 'confirmed')
+const masterName = computed(() => `${profile.value.first_name} ${profile.value.last_name}`.trim())
 
-const masterName = computed(() => {
-  const master = booking.value?.master
-  if (master) {
-    return `${master.first_name} ${master.last_name}`.trim()
-  }
-
-  if (props.profile) {
-    return `${props.profile.first_name} ${props.profile.last_name}`.trim()
-  }
-
-  return props.username
+// Services as the master's page shows them (photo, "from" price).
+const services = computed(() => {
+  const ids = booking.value?.services.map((s) => s.id) ?? []
+  return props.data.services.filter((s) => ids.includes(s.id))
+})
+const serviceName = computed(() => booking.value?.services.map((s) => s.name).join(' + ') ?? '')
+const serviceDetails = computed(() => {
+  const list = booking.value?.services ?? []
+  const minutes = list.reduce((sum, s) => sum + s.duration, 0)
+  if (!props.data.settings.booking_show_prices) return formatDuration(minutes)
+  const amount = formatPrice(list.reduce((sum, s) => sum + priceToNumber(s.price), 0))
+  const price = services.value.some((s) => s.price_from)
+    ? $ts('booking.service.priceFrom', { price: amount })
+    : amount
+  return `${formatDuration(minutes)} · ${price}`
 })
 
-const masterInitials = computed(() =>
-  masterName.value
-    .split(' ')
-    .map((part) => part[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase()
-)
-
-const serviceNames = computed(() => booking.value?.services.map((service) => service.name) ?? [])
-
-const formattedDateTime = computed(() => {
-  if (!booking.value?.startsAt) return ''
-
-  return formatDateTime(booking.value.startsAt)
-})
-
-const address = computed(() => {
-  if (!props.profile?.works_at_place) return ''
-
-  return [
-    props.profile.address,
-    props.profile.house_number,
-    props.profile.city,
-    props.profile.zip_code,
-    props.profile.country
-  ]
-    .filter(Boolean)
-    .join(', ')
-})
-
-function returnToProfile() {
-  bookingState.value = createBookingState({ phone: bookingState.value.phone })
-  void navigateTo($localePath(`/${props.username}`))
+function formatDay(value: string) {
+  return new Intl.DateTimeFormat(getLocale(), {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: props.data.timezone
+  }).format(new Date(value))
 }
 
+function capitalize(value: string) {
+  return value.charAt(0).toUpperCase() + value.slice(1)
+}
+
+/** "Friday, 24 October · 11:30" */
+const whenFull = computed(() =>
+  booking.value
+    ? `${capitalize(formatDay(booking.value.startsAt))} · ${formatTime(booking.value.startsAt)}`
+    : ''
+)
+
+/** "Aigul is expecting you on Friday, 24 October at 11:30" */
+const subtitle = computed(() => {
+  if (!booking.value) return ''
+  const params = {
+    name: profile.value.first_name,
+    day: new Intl.DateTimeFormat(getLocale(), {
+      day: 'numeric',
+      month: 'long',
+      timeZone: props.data.timezone
+    }).format(new Date(booking.value.startsAt)),
+    time: formatTime(booking.value.startsAt)
+  }
+  return confirmed.value
+    ? $ts('booking.steps.success.description', params)
+    : $ts('booking.steps.success.pendingDescription', params)
+})
+
+// Online cancellation closes cancel_window_hours before the visit.
+const cancelUntil = computed(() => {
+  if (!booking.value) return ''
+  const start = new Date(booking.value.startsAt)
+  const deadline = new Date(start.getTime() - props.data.settings.cancel_window_hours * 3_600_000)
+  const dayKey = (date: Date) =>
+    new Intl.DateTimeFormat('en-CA', { timeZone: props.data.timezone }).format(date)
+  const time = formatTime(deadline)
+
+  if (dayKey(deadline) === dayKey(start)) return $ts('booking.steps.success.cancelSameDay', { time })
+  const dayBefore = new Date(start.getTime() - 86_400_000)
+  if (dayKey(deadline) === dayKey(dayBefore)) {
+    return $ts('booking.steps.success.cancelDayBefore', { time })
+  }
+  return $ts('booking.steps.success.cancelOn', { time, day: formatDay(deadline.toISOString()) })
+})
+
+const address = computed(() =>
+  profile.value.works_at_place
+    ? [
+        [profile.value.address, profile.value.house_number].filter(Boolean).join(' '),
+        profile.value.city
+      ]
+        .filter(Boolean)
+        .join(', ')
+    : ''
+)
+
+const mapUrl = computed(() => (profile.value.works_at_place ? masterMapLink(profile.value) : null))
+
 function downloadCalendarFile() {
-  const currentBooking = booking.value
-  if (!currentBooking || !import.meta.client) return
+  const current = booking.value
+  if (!current || !import.meta.client) return
 
   const event = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
     'PRODID:-//Seene//Booking//EN',
     'BEGIN:VEVENT',
-    `UID:${currentBooking.id}@seene`,
+    `UID:${current.id}@seene`,
     `DTSTAMP:${toIcsDate(new Date())}`,
-    `DTSTART:${toIcsDate(new Date(currentBooking.startsAt))}`,
-    `DTEND:${toIcsDate(new Date(currentBooking.endsAt))}`,
+    `DTSTART:${toIcsDate(new Date(current.startsAt))}`,
+    `DTEND:${toIcsDate(new Date(current.endsAt))}`,
     `SUMMARY:${escapeIcsText($ts('booking.steps.success.calendarTitle', { master: masterName.value }))}`,
-    `DESCRIPTION:${escapeIcsText(serviceNames.value.join(', '))}`,
+    `DESCRIPTION:${escapeIcsText(serviceName.value)}`,
     ...(address.value ? [`LOCATION:${escapeIcsText(address.value)}`] : []),
     'END:VEVENT',
     'END:VCALENDAR'
@@ -87,7 +130,7 @@ function downloadCalendarFile() {
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
-  link.download = `seene-booking-${currentBooking.id}.ics`
+  link.download = `seene-booking-${current.id}.ics`
   link.click()
   URL.revokeObjectURL(url)
 }
@@ -109,122 +152,77 @@ function escapeIcsText(value: string) {
 </script>
 
 <template>
-  <section class="flex min-h-full flex-col gap-6">
-    <header class="flex items-center justify-between gap-3">
-      <div class="min-w-0">
-        <p class="truncate text-sm font-medium text-(--ui-text-highlighted)">
-          {{ masterName }}
-        </p>
-      </div>
-
-      <UButton
-        icon="i-lucide-x"
-        color="neutral"
-        variant="ghost"
-        size="lg"
-        :aria-label="$ts('booking.steps.success.closeAria')"
-        @click="returnToProfile"
-      />
-    </header>
-
-    <div class="flex flex-col items-center gap-3 text-center">
-      <div
-        class="flex size-20 items-center justify-center rounded-full bg-primary/10 text-primary ring-1 ring-primary/20"
-      >
-        <UIcon name="i-lucide-check" class="size-10" />
-      </div>
-
-      <div class="flex flex-col gap-1">
-        <h1 class="text-2xl font-semibold text-(--ui-text-highlighted)">
-          {{ $ts('booking.steps.success.title') }}
+  <section class="flex flex-1 flex-col">
+    <div v-if="booking" class="seene-reveal flex flex-col gap-5.5 px-5 pt-14">
+      <div class="flex flex-col items-center gap-3.5 text-center">
+        <span class="flex size-18 items-center justify-center rounded-full bg-primary text-inverted">
+          <UIcon name="i-lucide-check" class="size-8" />
+        </span>
+        <h1 class="font-display text-[28px] font-bold tracking-[-0.03em] text-highlighted">
+          {{
+            confirmed ? $ts('booking.steps.success.title') : $ts('booking.steps.success.pendingTitle')
+          }}
         </h1>
-        <p class="text-sm text-(--ui-text-muted)">
-          {{ $ts('booking.steps.success.description') }}
-        </p>
+        <p class="text-[15px] leading-normal text-muted">{{ subtitle }}</p>
       </div>
-    </div>
 
-    <UCard variant="outline" :ui="{ body: 'p-4 sm:p-4' }">
-      <div class="flex flex-col gap-4">
-        <div class="flex items-center gap-3">
-          <UAvatar
-            :text="masterInitials"
-            :alt="$ts('booking.steps.success.masterAvatarAlt', { master: masterName })"
-            size="lg"
+      <div class="overflow-hidden rounded-[20px] border border-default">
+        <div class="flex items-center gap-3 bg-muted px-4 py-3.5">
+          <BookingThumb
+            v-if="services[0]"
+            :service="services[0]"
+            class="size-10 rounded-full text-sm"
           />
-          <div class="min-w-0">
-            <p class="text-xs text-(--ui-text-muted)">{{ $ts('booking.steps.success.master') }}</p>
-            <p class="truncate text-sm font-medium text-(--ui-text-highlighted)">
-              {{ masterName }}
-            </p>
+          <div class="flex min-w-0 flex-col gap-0.5">
+            <p class="text-[15px] font-semibold text-highlighted">{{ serviceName }}</p>
+            <p class="text-[13px] text-muted">{{ serviceDetails }}</p>
           </div>
         </div>
-
-        <USeparator />
-
-        <div class="flex flex-col gap-2">
-          <p class="text-xs text-(--ui-text-muted)">{{ $ts('booking.steps.success.services') }}</p>
-          <ul class="flex flex-col gap-1">
-            <li
-              v-for="service in serviceNames"
-              :key="service"
-              class="flex items-start gap-2 text-sm text-(--ui-text-highlighted)"
-            >
-              <UIcon name="i-lucide-sparkles" class="mt-0.5 size-4 shrink-0 text-primary" />
-              <span>{{ service }}</span>
-            </li>
-          </ul>
+        <div class="px-4 py-1 text-sm text-highlighted">
+          <p
+            class="flex items-center gap-3 py-3"
+            :class="{ 'border-b border-default': address }"
+          >
+            <UIcon name="i-lucide-calendar" class="size-4.5 shrink-0" />
+            <span class="font-semibold">{{ whenFull }}</span>
+          </p>
+          <p v-if="address" class="flex items-center gap-3 py-3">
+            <UIcon name="i-lucide-map-pin" class="size-4.5 shrink-0" />
+            <span>{{ address }}</span>
+          </p>
         </div>
-
-        <USeparator />
-
-        <div class="flex items-center gap-3">
-          <UIcon name="i-lucide-calendar-clock" class="size-5 shrink-0 text-(--ui-text-muted)" />
-          <div class="min-w-0">
-            <p class="text-xs text-(--ui-text-muted)">
-              {{ $ts('booking.steps.success.dateTime') }}
-            </p>
-            <p class="text-sm font-medium capitalize text-(--ui-text-highlighted)">
-              {{ formattedDateTime }}
-            </p>
-          </div>
-        </div>
-
-        <template v-if="address">
-          <USeparator />
-          <div class="flex items-center gap-3">
-            <UIcon name="i-lucide-map-pin" class="size-5 shrink-0 text-(--ui-text-muted)" />
-            <div class="min-w-0">
-              <p class="text-xs text-(--ui-text-muted)">
-                {{ $ts('booking.steps.success.address') }}
-              </p>
-              <p class="text-sm font-medium text-(--ui-text-highlighted)">
-                {{ address }}
-              </p>
-            </div>
-          </div>
-        </template>
       </div>
-    </UCard>
 
-    <div class="mt-auto flex flex-col gap-3 pb-2">
-      <UButton
-        block
-        size="lg"
-        icon="i-lucide-calendar-plus"
-        :label="$ts('booking.addToCalendar')"
-        :disabled="!booking"
-        @click="downloadCalendarFile"
-      />
-      <UButton
-        block
-        size="lg"
-        color="neutral"
-        variant="outline"
-        icon="i-lucide-user"
-        :label="$ts('booking.steps.success.returnToProfile')"
-        @click="returnToProfile"
-      />
+      <div class="grid gap-2" :class="mapUrl ? 'grid-cols-2' : 'grid-cols-1'">
+        <UButton
+          color="neutral"
+          variant="outline"
+          icon="i-lucide-calendar-plus"
+          :label="$ts('booking.addToCalendar')"
+          class="justify-center rounded-[14px] p-3.5 text-sm font-semibold"
+          @click="downloadCalendarFile"
+        />
+        <UButton
+          v-if="mapUrl"
+          :to="mapUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+          color="neutral"
+          variant="outline"
+          icon="i-lucide-navigation"
+          :label="$ts('booking.steps.success.directions')"
+          class="justify-center rounded-[14px] p-3.5 text-sm font-semibold"
+        />
+      </div>
+
+      <div
+        class="flex items-start gap-2.5 rounded-[14px] bg-(--seene-accent-soft) p-3.5 text-[13px] leading-normal text-highlighted"
+      >
+        <UIcon name="i-lucide-message-circle" class="mt-0.5 size-4 shrink-0" />
+        <span>{{ $ts('booking.steps.success.messageNote', { until: cancelUntil }) }}</span>
+      </div>
     </div>
+
+    <BookingFooter :label="$ts('booking.steps.success.toProfile')" @click="$emit('close')" />
   </section>
 </template>

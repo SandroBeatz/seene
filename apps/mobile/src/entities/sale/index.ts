@@ -1,3 +1,17 @@
-/** Sale entity — public barrel (read-only in Phase 2). */
-export { saleKeys, useSaleByAppointmentQuery } from './model/queries';
-export type { Sale, SaleItem, SaleRow, PaymentTypeRef } from './model/types';
+/** Sale entity — public barrel. */
+export {
+  saleKeys,
+  useSaleByAppointmentQuery,
+  useSaleAmountsRangeQuery,
+  useCompleteAppointmentMutation,
+  useUpdateFinishedVisitMutation,
+} from './model/queries';
+export type {
+  CompleteAppointmentDto,
+  UpdateFinishedVisitDto,
+  SaleAmount,
+  Sale,
+  SaleItem,
+  SaleRow,
+  PaymentTypeRef,
+} from './model/types';

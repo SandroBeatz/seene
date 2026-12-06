@@ -28,28 +28,28 @@ screens and flows below.
 
 ## 1. Authentication
 
-- **Login** — email + password; "Sign in with Google"; Apple button present but "Coming soon".
-- **Register** — full name, email, password, confirm (min 8). Name is kept for onboarding Step 2,
-  not sent to Supabase at sign-up. On success → onboarding.
+- **Sign in / sign up (one flow)** — Welcome → "Войти по почте" → email → 6-digit code from the
+  email (Supabase email OTP; the account is created on first use, no password). Also "Continue with
+  Google"; Apple button present but "Coming soon". New master → onboarding, existing → app.
 - Both: mutually-disabling loading states; OAuth separator.
 - **Mobile note:** Google uses the native `expo-auth-session` / Supabase native OAuth, not a web
   redirect. Apple Sign In must be native (App Store requirement once any social login ships).
 
-## 2. Onboarding (mandatory 5-step wizard)
+## 2. Onboarding (mandatory, 4 steps)
 
-Specializations → Personal info (+ username availability) → Address & location (+ Places
-autocomplete, country→time-format) → Schedule & timezone → Review & create. Creates
-`master_profile`, upserts `master_settings`. Cannot reach the dashboard until complete.
-- **Mobile note:** full-screen stepper; native pickers for country, timezone, times; device
-  timezone prefilled. **No Google Places for MVP** — address is manual (country select + free-text
-  street/house/zip/city); `place_id` stays unused (Q-PROD-3, resolved).
+Profile (name + username availability) → Professions (14 photo tiles) → Services (starter
+templates, prices optional) → Settings (timezone, currency, hours, online booking, manual
+confirm) → Review → Create. One `complete_onboarding` write; the app opens only after it.
+- **Mobile note:** one route per step with a shared step header (back, progress, "N из 4");
+  the draft survives an app restart; native sheets for timezone/currency/hours. Address and
+  phone are not asked here (settings later). See business-logic.md §3.
 
 ## 3. Home / Dashboard
 
 Landing after auth. Composes:
 - **Greeting** (name + avatar from session profile).
 - **Overview metrics** — earned / appointments / hours, with a Day/Week/Month switcher
-  (`today`/`this_week`/`this_month`), from `get_analytics_v2`.
+  (`today`/`this_week`/`this_month`), from `get_money_overview`.
 - **Schedule timeline** — today's appointments as a timeline.
 - **Action appointments** — items needing attention (pending, or confirmed & past) with
   Confirm / Complete / etc. inline.
@@ -66,6 +66,15 @@ day counts via `appointment_day_counts` RPC.
   `react-native-calendars` (Wix) — `Timeline` (day/week time-grid), `Agenda`/`CalendarList`
   (month + list), `markedDates` for day dots. Map appointments/time-blocks → Timeline events with
   status colors. Spike Timeline slot-tap/drag early (Q-UX-1, resolved).
+- **Built (`widgets/calendar`, design "Таб · Календарь", "Календарь, день"):** month = a `FlatList`
+  of `Calendar` grids (`CalendarList` forces one height on every month); day = `CalendarProvider` +
+  `WeekCalendar` + `TimelineList`, days swiped sideways. No week view, no search yet (the design has
+  no results screen). An empty half-hour cell shows nothing until touched: then a dashed outline and
+  an accent tint, and a tap starts quick-create on that day, with the time picked if the services
+  fit there (never unchecked). No cells while records load or failed, or past the picker's 90 days. Library limits worked around, see the
+  code comments: `patches/react-native-calendars@*.patch` sets the hour to the design's 48 pt, drops a 250 ms
+  delay on tap, draws events by wall clock (DST), fixes stale `onEventPress`, keeps "now" and scrolling right when a page doesn't start at midnight and tightens the hours column; a page shows the working day ±2 hours, stretched to records outside it. The library has a device-clock "now" line (hidden when the device and master zones differ) and no
+  long press, so touches are handled inside `renderEvent` (`onEventPress` serves screen readers).
 
 ## 5. Quick create (appointment / time off wizard)
 
@@ -158,6 +167,6 @@ peak hour). Read-only; all from the two analytics RPCs. Period persisted locally
 
 ## Not in scope for the mobile app
 
-Public client booking page, availability/`bookings`/`otp_codes` tables, phone-OTP flow (all live
+Public client booking page, `otp_codes` table, phone-OTP flow (all live
 in the `seene` Nuxt site). CSV/PDF analytics export (hidden on web too). Billing/plans (upgrade
 banner is comparison-only).

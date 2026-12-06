@@ -9,15 +9,29 @@ import {
   deleteClient,
   getClient,
   listClients,
+  listClientSummaries,
+  mergeClients,
   setClientFavorite,
   updateClient,
 } from '../api/client.api';
-import type { Client, CreateClientDto, UpdateClientDto } from './types';
+import type { Client, ClientSummary, CreateClientDto, UpdateClientDto } from './types';
 
 export const clientKeys = {
   all: (userId: string) => ['clients', userId] as const,
   detail: (id: string) => ['client', id] as const,
+  /** Literal shared with the appointment entity's cache invalidation. */
+  summaries: (userId: string) => ['client-summaries', userId] as const,
 };
+
+/** Every client's numbers, by client id. */
+export function useClientSummariesQuery(userId: string) {
+  return useQuery({
+    queryKey: clientKeys.summaries(userId),
+    queryFn: listClientSummaries,
+    enabled: !!userId,
+    select: (rows: ClientSummary[]) => new Map(rows.map((row) => [row.clientId, row])),
+  });
+}
 
 export function useClientsQuery(userId: string) {
   return useQuery({
@@ -58,7 +72,10 @@ export function useDeleteClientMutation(userId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => deleteClient(id),
-    onSettled: () => qc.invalidateQueries({ queryKey: clientKeys.all(userId) }),
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: clientKeys.all(userId) });
+      qc.invalidateQueries({ queryKey: clientKeys.summaries(userId) });
+    },
   });
 }
 
@@ -83,5 +100,22 @@ export function useToggleClientFavoriteMutation(userId: string) {
       if (context?.previous) qc.setQueryData(key, context.previous);
     },
     onSettled: () => qc.invalidateQueries({ queryKey: key }),
+  });
+}
+
+export function useMergeClientsMutation(userId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ keepId, mergeId }: { keepId: string; mergeId: string }) =>
+      mergeClients(keepId, mergeId),
+    onSettled: (_data, _error, { keepId, mergeId }) => {
+      qc.invalidateQueries({ queryKey: clientKeys.all(userId) });
+      qc.invalidateQueries({ queryKey: clientKeys.summaries(userId) });
+      qc.invalidateQueries({ queryKey: clientKeys.detail(keepId) });
+      qc.removeQueries({ queryKey: clientKeys.detail(mergeId) });
+      // Visits moved between clients: the appointment entity's lists and previews.
+      qc.invalidateQueries({ queryKey: ['appointments', userId] });
+      qc.invalidateQueries({ queryKey: ['appointment'] });
+    },
   });
 }

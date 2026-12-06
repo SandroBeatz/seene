@@ -52,19 +52,29 @@ most to behaviour:
 
 ## 3. Auth & onboarding
 
-**Auth methods:** email+password, Google OAuth (active); Apple (planned, native flow required for
-iOS). Email confirmation is currently disabled. Phone OTP is **not** used by masters.
+**Auth methods:** passwordless email code (Supabase email OTP, 6 digits, `shouldCreateUser`),
+Google OAuth (active); Apple (planned, native flow required for iOS). The Supabase "Magic Link"
+email template must contain `{{ .Token }}` so the email carries the code, and Redirect URLs must
+include `appmasterseene://**` for OAuth. Phone OTP is **not** used by masters.
 
-**Onboarding is a mandatory, linear 5-step wizard.** Data is held in local state and written in
-one transaction at Step 5. The wizard creates `master_profile` and upserts `master_settings`.
+**Onboarding is a mandatory, linear 4-step flow** (design v3), one route per step
+(`/onboarding/profile`, `/onboarding/professions`, …). The draft lives in a persisted Zustand
+store (MMKV, tied to the user id) and is written once by the `complete_onboarding` RPC — profile,
+settings, services and categories in one transaction.
 
 | Step | Collects | Rules |
 |---|---|---|
-| 1 · Specializations | ≥1 category key from a fixed set of 9 | Stored as `text[]` of **keys** (`makeup`, `hair`, `nails`, `barber`, `massage`, `tattoo_piercing`, `depilation`, `cosmetology`, `brows_lashes`); display names come from i18n |
-| 2 · Personal info | first/last name, phone (intl), **username** | `username` is globally unique → public URL; check via `check_username_available` RPC |
-| 3 · Address & location | country (req.), street/house/zip/city (opt.), `place_id`, `works_at_place`, `can_travel` | Country auto-detected; also seeds `time_format` (US/CA/AU/IN… → 12h, else 24h). Address optionally via Google Places |
-| 4 · Schedule & timezone | weekly `schedule`, timezone, time format | Per day: enabled + start/end + breaks[]. Timezone defaults to device zone |
-| 5 · Review & create | — | Validate all → `INSERT master_profile` → `UPSERT master_settings`. Settings failure is non-fatal |
+| 1 · Profile | first/last name (prefilled from Google), **username** | `username` = public URL `getseene.app/<username>`, `^[a-z0-9][a-z0-9_-]{2,29}$`, not reserved; live `check_username_available` (debounced). Back = sign out (confirm) |
+| 2 · Professions | ≥1 of the 14 keys (photo tiles) | Stored as `text[]` of **keys** (domain-model §4); CHECK `master_profile_specializations_valid` |
+| 3 · Services | picked starter services (`SERVICE_TEMPLATES`), optional prices | No price → saved as a draft (`price 0`, `show_online false`) |
+| 4 · Settings | timezone, currency, working hours, online booking, manual confirm | Prefilled from the phone; defaults Mon–Sat 10–19, online on, auto-confirm |
+| Review → create | — | `complete_onboarding` → refresh profile → guard opens the app |
+
+Step 4 settings: time zone (curated list + search, the phone's zone first), currency (the
+design's six + the phone's), working hours ("Одинаково" or "По дням", breaks, system time
+picker), online booking, manual confirm (→ `booking_default_status` pending/confirmed).
+"Настрою потом" on step 3 keeps the picks but writes no services. Until the review screen
+lands (phase 7), step 4 finishes onboarding. Phone is not collected (nullable since 2026-10-27).
 
 **Nav guard rules** (port the web `beforeEach` exactly):
 
@@ -192,17 +202,26 @@ lives in the `seene` Nuxt site. Online bookings surface here as `appointments` w
 app must **display** these correctly (tags, requests-to-confirm surface) but does not implement the
 public flow. Server-side validation of public bookings is the Nuxt/RPC layer's responsibility.
 
-## 11. Analytics (read-only, server-computed)
+## 11. Analytics and expenses
 
-All metrics come from RPCs (`get_analytics_v2`, `get_analytics_widgets_v2`) — **no client-side
-aggregation**. Two halves:
-- **Filter-driven** (follow the period: Day/Week/Month/Year/Custom, optional Compare vs prior
-  period): earned (`sale.paid_at`), appointments (completed by `start_at`), clients served
-  (distinct), hours worked (Σ duration), avg check (earned/appointments), revenue series.
-- **Fixed-window** (ignore the filter): top services (30d), client mix new/returning by lifetime
-  completed-visit count (90d), busiest days + peak hour (56d).
-- Week starts **Monday**. Deltas are `round((cur−prev)/prev×100)`; prev = 0 → "new" badge.
-- Excluded everywhere: cancelled, no_show, pending, confirmed-not-completed; no refunds.
+Everything on "Аналитика" comes from one RPC, `get_money_overview`; the client list behind "Все"
+from `get_money_clients`. The app only formats and draws (`widgets/money`).
+- **Period:** week, month, year or the master's own dates, half-open `[from, to)` in the master's
+  zone. Week starts **Monday**. The sub-pages read the same period.
+- **Comparison:** the previous period of the same kind. A period still running is compared with the
+  same number of days of the previous one. No percent when the previous value is 0.
+- **Earned:** `sale.amount` by `sale.paid_at`, tip included; `sale.tip` is the tip's part.
+- **Visits:** completed by `start_at`. Average check = earned / visits.
+- **New client:** their first ever completed visit falls in the period; the rest "came back".
+- **Load:** completed minutes / open minutes, counted up to now. Open = working hours minus breaks,
+  vacation and personal time. "Free hours" = open minus completed.
+- **Not earned:** no-shows and visits cancelled by the client, at the visit's `price` or, when it
+  has none, the list price of its services.
+
+**Expenses** are the master's own rows with a built-in category or one of their own ("+ Своя": `expense_category` is the list, `expense.category` holds the key or the name; no renaming). "Повторять каждый месяц" is a chain of
+real rows: the hourly cron `roll_recurring_expenses()` copies the newest row when its next date comes
+in the master's zone. A month can be corrected alone and past months never change. Turning the switch
+off or deleting the newest row ends the chain.
 
 ## 12. Settings (nine sections)
 

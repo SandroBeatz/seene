@@ -68,8 +68,8 @@ authenticates and edits their own data. RLS on every table is `auth.uid() =
 user_id`, so the dashboard can only ever touch the logged-in master's rows.
 
 **`seene` owns** (writes): its own booking/OTP plumbing — the booking tables and
-RPCs under `seene/supabase/migrations/` (`create_booking_rpc`,
-`create_appointment_from_booking`, OTP attempt tracking). It reads master data
+RPCs under `seene/supabase/migrations/` (`create_appointment_from_booking`,
+OTP attempt tracking). It reads master data
 through a **service-role Nitro server** (it has no logged-in user, so it bypasses
 RLS server-side via `NUXT_SUPABASE_SERVICE_ROLE_KEY`) and writes appointments
 only through restricted RPCs, never directly.
@@ -131,7 +131,6 @@ Each app is configured independently but **must agree on the Supabase project**.
 | Var                                    | Purpose                                                        |
 | -------------------------------------- | -------------------------------------------------------------- |
 | `NUXT_SUPABASE_URL`                    | Shared Supabase project URL                                    |
-| `NUXT_SUPABASE_PUBLISHABLE_KEY`        | Anon key (client-safe)                                         |
 | `NUXT_SUPABASE_SERVICE_ROLE_KEY`       | Service role — server-only, bypasses RLS for public reads      |
 | `NUXT_PHONE_VERIFICATION_TOKEN_SECRET` | HMAC secret for the phone-OTP token                            |
 | `NUXT_PUBLIC_DASHBOARD_URL`            | Link back to `master.seene` (e.g. for "manage your page" CTAs) |

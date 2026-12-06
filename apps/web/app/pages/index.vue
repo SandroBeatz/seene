@@ -1,14 +1,23 @@
+<script setup lang="ts">
+const { $ts } = useI18n()
+
+useSeoMeta({
+  title: () => $ts('seo.title'),
+  description: () => $ts('seo.description'),
+  ogTitle: () => $ts('seo.title'),
+  ogDescription: () => $ts('seo.description')
+})
+</script>
+
 <template>
   <div>
-    <HomeHeroSection />
-    <HomeAudienceSection />
-    <HomePainSection />
-    <HomeStepsSection />
-    <HomeFeaturesSection />
-    <HomePersonalPageSection />
-    <HomeComparisonSection />
-    <HomePricingSection />
-    <HomeFaqSection />
-    <HomeFinalCtaSection />
+    <HomeHero />
+    <HomeFeatures />
+    <HomeBooking />
+    <HomeAudience />
+    <HomeWhy />
+    <HomeFounders />
+    <HomeFaq />
+    <HomeFinal />
   </div>
 </template>

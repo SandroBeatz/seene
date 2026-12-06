@@ -4,6 +4,7 @@
  */
 import type { ReactNode } from 'react';
 import { ScrollView, type ScrollViewProps } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 export interface ScreenScrollViewProps extends Omit<
@@ -26,11 +27,24 @@ export function ScreenScrollView({
   ...rest
 }: ScreenScrollViewProps) {
   const { theme } = useUnistyles();
+  const insets = useSafeAreaInsets();
+  // iOS insets the content under the native header and tab bar itself; a screen that
+  // opts out (it draws its own header) still keeps the last row clear of the tab bar.
+  // Inside a native tab the safe area's bottom includes the bar.
+  const bottomInset =
+    process.env.EXPO_OS === 'ios' && contentInsetAdjustmentBehavior === 'never'
+      ? { paddingBottom: insets.bottom + (padded ? theme.space[8] : 0) }
+      : null;
 
   return (
     <ScrollView
       style={[styles.root, { backgroundColor: theme.colors.bg.canvas }, style]}
-      contentContainerStyle={[styles.content, padded && styles.padded, contentContainerStyle]}
+      contentContainerStyle={[
+        styles.content,
+        padded && styles.padded,
+        bottomInset,
+        contentContainerStyle,
+      ]}
       contentInsetAdjustmentBehavior={contentInsetAdjustmentBehavior}
       keyboardShouldPersistTaps={keyboardShouldPersistTaps}
       showsVerticalScrollIndicator={showsVerticalScrollIndicator}

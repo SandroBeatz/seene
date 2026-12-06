@@ -1,71 +1,294 @@
 {
   "master": {
-    "tabs": {
-      "home": "Accueil",
-      "services": "Services",
-      "portfolio": "Portfolio",
-      "about": "À propos",
-      "navigationAria": "Sections du profil"
+    "share": {
+      "aria": "Partager la page",
+      "copied": "Lien copié"
     },
-    "profile": {
-      "certifiedExpert": "Expert certifié"
+    "poster": {
+      "alt": "Couverture de {name}"
     },
-    "home": {
-      "book": "Réserver en ligne",
-      "whatsapp": "WhatsApp",
-      "telegram": "Telegram"
+    "verified": {
+      "label": "Pro vérifiée",
+      "hint": "Pro vérifiée : Seene a vérifié le numéro et le profil"
     },
-    "services": {
-      "title": "Services",
-      "duration": "min",
-      "currency_rub": "₽",
-      "empty": "Aucun service ajouté pour l'instant.",
-      "select": "Choisir",
-      "selected": "Choisi",
-      "summary": {
-        "selectedCount": "{count} choisi(s)",
-        "book": "Choisir une date"
+    "stats": {
+      "years": {
+        "one": "{count} an",
+        "few": "{count} ans",
+        "many": "{count} ans",
+        "other": "{count} ans"
       },
-      "details": {
-        "open": "Détails",
-        "descriptionFallback": "Un service soigné avec préparation, travail à un rythme confortable et conseils de finition après le rendez-vous.",
-        "galleryTitle": "Galerie de travaux",
-        "galleryAlt1": "Manucure brillante terminée dans un style doux",
-        "galleryAlt2": "Gros plan sur un soin détaillé des ongles",
-        "galleryAlt3": "Résultat de manucure minimaliste dans un ton naturel",
-        "galleryAlt4": "Processus de travail en studio beauté",
-        "galleryAlt5": "Détail d'un design d'ongles poli"
-      }
-    },
-    "portfolio": {
-      "title": "Portfolio",
-      "empty": "Pas encore de photos.",
-      "close": "Fermer la photo"
+      "experience": "d’expérience",
+      "visits": {
+        "one": "visite",
+        "few": "visites",
+        "many": "visites",
+        "other": "visites"
+      },
+      "hoursVary": "horaires ci-dessous"
     },
     "about": {
-      "title": "À propos de moi",
-      "experience": "Expérience",
-      "location": "Ville",
-      "socials": "Réseaux sociaux",
-      "whatsappAria": "WhatsApp",
-      "telegramAria": "Telegram",
-      "instagramAria": "Instagram",
-      "tiktokAria": "TikTok",
-      "emailAria": "E-mail",
-      "workFormat": "Format de travail",
-      "worksAtPlace": "Reçoit les clients à son adresse",
-      "canTravel": "Se déplace chez le client"
+      "more": "Plus",
+      "less": "Moins",
+      "address": "Adresse",
+      "hours": "Horaires",
+      "format": "Format",
+      "worksAtPlace": "Dans mon studio",
+      "canTravel": "À domicile"
+    },
+    "contacts": {
+      "aria": "Contacter la pro",
+      "whatsapp": "WhatsApp",
+      "instagram": "Instagram",
+      "telegram": "Telegram",
+      "map": "Carte",
+      "tiktok": "TikTok",
+      "email": "E-mail"
+    },
+    "works": {
+      "title": "Réalisations",
+      "all": "Toutes ({count})",
+      "collapse": "Réduire",
+      "alt": "Réalisation, photo {index}",
+      "altService": "Réalisation : {service}",
+      "open": "Ouvrir la photo {index}",
+      "viewer": "Réalisations",
+      "close": "Fermer",
+      "counter": "{index} sur {total}"
+    },
+    "services": {
+      "title": "Prestations",
+      "book": "Réserver",
+      "bookAria": "Réserver : {name}",
+      "priceFrom": "dès {price}",
+      "other": "Autres"
+    },
+    "duration": {
+      "hours": "{count} h",
+      "minutes": "{count} min"
+    },
+    "book": {
+      "cta": "Réserver",
+      "nearest": "Prochain créneau : {when}",
+      "noSlots": "Choisissez un créneau",
+      "whatsapp": "Écrire sur WhatsApp",
+      "whatsappHint": "{name} prend les rendez-vous sur WhatsApp",
+      "whatsappText": "Bonjour {name} ! Je voudrais prendre rendez-vous.",
+      "vacation": "En congé jusqu’au {date}"
+    },
+    "footer": {
+      "madeWith": "Fait avec Seene",
+      "privacy": "Confidentialité"
+    },
+    "seo": {
+      "description": "Réservez en ligne chez {name} : {services}. Réalisations, tarifs et créneaux libres.",
+      "descriptionShort": "Réservez en ligne chez {name}. Réalisations, tarifs et créneaux libres."
+    },
+    "page": {
+      "loading": "Chargement de la page",
+      "loadFailed": "Impossible de charger la page",
+      "retry": "Réessayer"
     }
   },
   "specializations": {
+    "lashes": "Cils",
+    "brows": "Sourcils",
+    "manicure": "Manucure",
+    "pedicure": "Pédicure",
+    "hair": "Coupe & coiffure",
+    "barbers": "Barbiers",
     "makeup": "Maquillage",
-    "hair": "Coiffure",
-    "nails": "Ongles",
-    "barber": "Barbier",
+    "skincare": "Soins du visage",
+    "hair_removal": "Épilation",
     "massage": "Massage",
-    "tattoo_piercing": "Tatouage & Piercing",
-    "depilation": "Dépilation",
-    "cosmetology": "Cosmétologie",
-    "brows_lashes": "Sourcils & Cils"
+    "permanent_makeup": "Maquillage permanent",
+    "tattoo": "Tatouage",
+    "piercing": "Piercing",
+    "pet_grooming": "Toilettage"
+  },
+  "booking": {
+    "title": "Réservation avec {name}",
+    "header": {
+      "back": "Retour",
+      "close": "Fermer la réservation",
+      "next": "Suivant",
+      "progressLabel": "Étape {step} sur {total}"
+    },
+    "steps": {
+      "services": {
+        "title": "Choisissez une prestation",
+        "empty": "Aucune prestation disponible pour le moment.",
+        "hint": "Vous pouvez en choisir plusieurs"
+      },
+      "slots": {
+        "title": "Quand vous convient-il ?",
+        "change": "Modifier",
+        "timezone": "heure de la professionnelle · {place}",
+        "zones": {
+          "bishkek": "heure de Bichkek",
+          "almaty": "heure d’Almaty",
+          "toronto": "heure de Toronto",
+          "vancouver": "heure de Vancouver",
+          "edmonton": "heure d’Edmonton",
+          "winnipeg": "heure de Winnipeg",
+          "halifax": "heure d’Halifax"
+        },
+        "groups": {
+          "morning": "Matin",
+          "afternoon": "Après-midi",
+          "evening": "Soir"
+        },
+        "dayFull": "aucun créneau libre",
+        "taken": "Ce créneau vient d’être pris. Choisissez-en un autre.",
+        "loadFailed": "Impossible de charger les créneaux",
+        "retry": "Réessayer",
+        "noSlots": "Aucun créneau libre",
+        "noUpcomingSlots": "Tout est réservé pour les {days} prochains jours",
+        "changeServices": "Modifier les prestations : {price}, {duration}",
+        "otherService": "Choisir une autre prestation",
+        "loading": "Chargement des créneaux"
+      },
+      "confirm": {
+        "phoneTitle": "Votre numéro de téléphone",
+        "phoneHint": "Nous enverrons une confirmation et un lien pour annuler. Sans mot de passe ni inscription.",
+        "phone": "Numéro de téléphone",
+        "privacyNote": "Seule {name} voit votre numéro. Pas de publicité, et nous ne le partageons pas avec d’autres professionnelles.",
+        "continue": "Continuer",
+        "welcome": "Bon retour, {name} !",
+        "notYou": "Ce n’est pas vous ?",
+        "service": "Prestation",
+        "when": "Quand",
+        "price": "Prix",
+        "knownHint": "Votre numéro est déjà confirmé sur ce téléphone, pas besoin de code. Un rappel arrivera sur WhatsApp la veille.",
+        "firstName": "Votre prénom",
+        "comment": "Commentaire pour la professionnelle",
+        "commentPlaceholder": "Ce qu’il faut savoir avant la visite",
+        "reminders": "Me rappeler le rendez-vous",
+        "remindersHint": "sur WhatsApp la veille",
+        "marketing": "M’informer des créneaux libres et des offres de {name}",
+        "services": "Prestations",
+        "checkingPhone": "Vérification du numéro",
+        "phoneOk": "Numéro valide",
+        "firstTitle": "Votre première visite",
+        "firstHint": "À quel nom réserver ? {name} ne voit que votre prénom et votre numéro.",
+        "namePlaceholder": "Prénom"
+      },
+      "success": {
+        "title": "Rendez-vous confirmé",
+        "description": "{name} vous attend le {day} à {time}",
+        "pendingTitle": "Demande envoyée",
+        "pendingDescription": "{name} confirmera votre rendez-vous du {day} à {time}",
+        "directions": "Itinéraire",
+        "toProfile": "Retour à la page",
+        "messageNote": "La confirmation et le lien d’annulation arriveront sur WhatsApp. Annulation en ligne possible {until}.",
+        "cancelDayBefore": "jusqu’à {time} la veille",
+        "cancelSameDay": "jusqu’à {time} le jour même",
+        "cancelOn": "jusqu’à {time}, {day}",
+        "calendarTitle": "Rendez-vous avec {master}"
+      }
+    },
+    "code": {
+      "title": "Saisissez le code",
+      "sentTo": "Nous avons envoyé 4 chiffres via {channel} au {phone}",
+      "aria": "Code à 4 chiffres",
+      "resendIn": "Renvoyer dans {time}",
+      "resend": "Renvoyer",
+      "otherChannel": "Pas reçu ? Envoyer via {channel}",
+      "changePhone": "Changer de numéro",
+      "get": "Recevoir le code",
+      "confirm": "Confirmer",
+      "channelTitle": "Où envoyer le code",
+      "channels": {
+        "whatsapp": "WhatsApp",
+        "telegram": "Telegram"
+      },
+      "devCode": "Code de test : {code}",
+      "enterCode": "Saisissez le code à 4 chiffres",
+      "invalid": "Code incorrect, réessayez",
+      "expired": "Le code a expiré, demandez-en un nouveau",
+      "tooManyAttempts": "Trop de tentatives, demandez un nouveau code",
+      "tooManyRequests": "Trop de demandes de code. Réessayez plus tard",
+      "sendFailed": "Impossible d’envoyer le code, réessayez"
+    },
+    "addToCalendar": "Ajouter au calendrier",
+    "service": {
+      "priceFrom": "à partir de {price}",
+      "count": {
+        "one": "{count} prestation",
+        "few": "{count} prestations",
+        "many": "{count} prestations",
+        "other": "{count} prestations"
+      }
+    },
+    "footer": {
+      "book": "Réserver",
+      "policy": "En continuant, vous acceptez la {link}",
+      "policyLink": "politique de confidentialité"
+    },
+    "phone": {
+      "country": "Pays",
+      "searchCountry": "Rechercher un pays…"
+    },
+    "errors": {
+      "bookingFailed": "Impossible de créer la réservation, réessayez",
+      "checkFailed": "Impossible de vérifier le numéro, réessayez",
+      "phoneInvalid": "Saisissez un numéro valide",
+      "nameRequired": "Saisissez votre prénom",
+      "limit": "Vous avez déjà 2 rendez-vous à venir avec cette professionnelle. Pour en prendre un autre, écrivez-lui.",
+      "refused": "La réservation en ligne n’est pas disponible. Contactez directement la professionnelle."
+    }
+  },
+  "cancel": {
+    "title": "Votre rendez-vous",
+    "titleCancelled": "Rendez-vous annulé",
+    "titleMoved": "Rendez-vous déplacé",
+    "titlePast": "Ce rendez-vous est passé",
+    "status": {
+      "confirmed": "Confirmé",
+      "pending": "En attente de confirmation",
+      "cancelled": "Annulé"
+    },
+    "rows": {
+      "service": "Prestation",
+      "when": "Quand",
+      "address": "Adresse",
+      "price": "Prix"
+    },
+    "move": "Choisir un autre horaire",
+    "cancel": "Annuler le rendez-vous",
+    "cancelUntil": "Annulation en ligne possible jusqu’au {when}",
+    "late": "Le rendez-vous est dans moins de {hours} h : l’annulation en ligne est fermée. Écrivez au professionnel : {name} vous proposera un autre horaire.",
+    "whatsapp": "Écrire sur WhatsApp",
+    "whatsappText": "Bonjour ! J’ai rendez-vous avec vous le {when}, mais je ne pourrai pas venir.",
+    "cancelledNote": "Le créneau est de nouveau libre. Merci d’avoir prévenu à l’avance.",
+    "movedNote": "La carte indique le nouvel horaire. La confirmation avec le lien du nouveau rendez-vous a été envoyée sur WhatsApp : utilisez-le pour l’annuler ou le déplacer à nouveau.",
+    "bookAgain": "Reprendre rendez-vous",
+    "pastNote": "Ce lien n’ouvre plus le rendez-vous. Vous pouvez en reprendre un sur la page du professionnel.",
+    "toProfile": "Voir la page du professionnel",
+    "sheet": {
+      "title": "Annuler le rendez-vous ?",
+      "description": "{when}. Le créneau sera libéré tout de suite.",
+      "reason": "Motif, si vous le souhaitez",
+      "reasonPlaceholder": "Par exemple : je suis malade",
+      "confirm": "Oui, annuler",
+      "keep": "Non, le garder"
+    },
+    "errors": {
+      "cancelFailed": "Impossible d’annuler le rendez-vous, réessayez",
+      "windowClosed": "L’annulation en ligne est fermée. Écrivez au professionnel."
+    },
+    "seo": {
+      "title": "Votre rendez-vous · Seene"
+    },
+    "reschedule": {
+      "from": "Déplacement du rendez-vous du {when}",
+      "note": "L’ancien rendez-vous est annulé dès que vous confirmez le nouvel horaire.",
+      "action": "Déplacer",
+      "close": "Fermer",
+      "done": "Rendez-vous déplacé",
+      "doneNote": "L’ancien rendez-vous est annulé, le créneau est libéré.",
+      "unavailable": "Ce rendez-vous ne peut plus être déplacé en ligne. Écrivez au professionnel.",
+      "failed": "Impossible de déplacer le rendez-vous, réessayez"
+    }
   }
 }

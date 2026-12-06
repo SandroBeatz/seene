@@ -1,71 +1,294 @@
 {
   "master": {
-    "tabs": {
-      "home": "Home",
-      "services": "Services",
-      "portfolio": "Portfolio",
-      "about": "About",
-      "navigationAria": "Profile sections"
+    "share": {
+      "aria": "Share page",
+      "copied": "Link copied"
     },
-    "profile": {
-      "certifiedExpert": "Certified Expert"
+    "poster": {
+      "alt": "Cover of {name}"
     },
-    "home": {
-      "book": "Book Online",
+    "verified": {
+      "label": "Verified pro",
+      "hint": "Verified pro: Seene checked the phone number and profile"
+    },
+    "stats": {
+      "years": {
+        "one": "{count} year",
+        "few": "{count} years",
+        "many": "{count} years",
+        "other": "{count} years"
+      },
+      "experience": "of experience",
+      "visits": {
+        "one": "visit",
+        "few": "visits",
+        "many": "visits",
+        "other": "visits"
+      },
+      "hoursVary": "hours in description"
+    },
+    "about": {
+      "more": "More",
+      "less": "Less",
+      "address": "Address",
+      "hours": "Hours",
+      "format": "Format",
+      "worksAtPlace": "At my studio",
+      "canTravel": "Home visits"
+    },
+    "contacts": {
+      "aria": "Contact the pro",
       "whatsapp": "WhatsApp",
-      "telegram": "Telegram"
+      "instagram": "Instagram",
+      "telegram": "Telegram",
+      "map": "Map",
+      "tiktok": "TikTok",
+      "email": "Email"
+    },
+    "works": {
+      "title": "Work",
+      "all": "All {count}",
+      "collapse": "Show less",
+      "alt": "Work photo {index}",
+      "altService": "Work: {service}",
+      "open": "Open photo {index}",
+      "viewer": "Work photos",
+      "close": "Close",
+      "counter": "{index} of {total}"
     },
     "services": {
       "title": "Services",
-      "duration": "min",
-      "currency_rub": "₽",
-      "empty": "No services listed yet.",
-      "select": "Choose",
-      "selected": "Selected",
-      "summary": {
-        "selectedCount": "{count} selected",
-        "book": "Choose date"
-      },
-      "details": {
-        "open": "Details",
-        "descriptionFallback": "A careful service with preparation, work at a comfortable pace, and finishing recommendations after the visit.",
-        "galleryTitle": "Work gallery",
-        "galleryAlt1": "Finished nail work with a soft glossy manicure",
-        "galleryAlt2": "Close-up of detailed nail care",
-        "galleryAlt3": "Minimal manicure result in a natural tone",
-        "galleryAlt4": "Beauty studio work process",
-        "galleryAlt5": "Polished nail design detail"
-      }
+      "book": "Book",
+      "bookAria": "Book: {name}",
+      "priceFrom": "from {price}",
+      "other": "Other"
     },
-    "portfolio": {
-      "title": "Portfolio",
-      "empty": "No photos yet.",
-      "close": "Close photo"
+    "duration": {
+      "hours": "{count} h",
+      "minutes": "{count} min"
     },
-    "about": {
-      "title": "About Me",
-      "experience": "Experience",
-      "location": "Location",
-      "socials": "Social Media",
-      "whatsappAria": "WhatsApp",
-      "telegramAria": "Telegram",
-      "instagramAria": "Instagram",
-      "tiktokAria": "TikTok",
-      "emailAria": "Email",
-      "workFormat": "Work format",
-      "worksAtPlace": "Accepts clients at own location",
-      "canTravel": "Travels to client"
+    "book": {
+      "cta": "Book",
+      "nearest": "Next available: {when}",
+      "noSlots": "Pick a time that suits you",
+      "whatsapp": "Message on WhatsApp",
+      "whatsappHint": "{name} takes bookings personally on WhatsApp",
+      "whatsappText": "Hi {name}! I'd like to book an appointment.",
+      "vacation": "On vacation until {date}"
+    },
+    "footer": {
+      "madeWith": "Made with Seene",
+      "privacy": "Privacy"
+    },
+    "seo": {
+      "description": "Book {name} online: {services}. Work, prices and free slots.",
+      "descriptionShort": "Book {name} online. Work, prices and free slots."
+    },
+    "page": {
+      "loading": "Loading the page",
+      "loadFailed": "Could not load the page",
+      "retry": "Retry"
     }
   },
   "specializations": {
-    "makeup": "Make-up",
-    "hair": "Hair",
-    "nails": "Nails",
-    "barber": "Barber",
+    "lashes": "Lashes",
+    "brows": "Brows",
+    "manicure": "Manicure",
+    "pedicure": "Pedicure",
+    "hair": "Haircuts & hair",
+    "barbers": "Barbers",
+    "makeup": "Makeup",
+    "skincare": "Skincare",
+    "hair_removal": "Hair removal",
     "massage": "Massage",
-    "tattoo_piercing": "Tattoo and piercing",
-    "depilation": "Depilation",
-    "cosmetology": "Cosmetology",
-    "brows_lashes": "Brows and eyelashes"
+    "permanent_makeup": "Permanent makeup",
+    "tattoo": "Tattoo",
+    "piercing": "Piercing",
+    "pet_grooming": "Pet grooming"
+  },
+  "booking": {
+    "title": "Booking with {name}",
+    "header": {
+      "back": "Back",
+      "close": "Close booking",
+      "next": "Next",
+      "progressLabel": "Step {step} of {total}"
+    },
+    "steps": {
+      "services": {
+        "title": "Choose a service",
+        "empty": "No services available for booking yet.",
+        "hint": "You can pick several"
+      },
+      "slots": {
+        "title": "When suits you?",
+        "change": "Change",
+        "timezone": "master's time · {place}",
+        "zones": {
+          "bishkek": "Bishkek time",
+          "almaty": "Almaty time",
+          "toronto": "Toronto time",
+          "vancouver": "Vancouver time",
+          "edmonton": "Edmonton time",
+          "winnipeg": "Winnipeg time",
+          "halifax": "Halifax time"
+        },
+        "groups": {
+          "morning": "Morning",
+          "afternoon": "Afternoon",
+          "evening": "Evening"
+        },
+        "dayFull": "no free time",
+        "taken": "That time was just taken. Please pick another.",
+        "loadFailed": "Could not load free times",
+        "retry": "Retry",
+        "noSlots": "No free time",
+        "noUpcomingSlots": "Fully booked for the next {days} days",
+        "changeServices": "Change services: {price}, {duration}",
+        "otherService": "Choose another service",
+        "loading": "Loading free times"
+      },
+      "confirm": {
+        "phoneTitle": "Your phone number",
+        "phoneHint": "We'll send a confirmation and a link to cancel. No passwords, no sign-up.",
+        "phone": "Phone number",
+        "privacyNote": "Only {name} sees your number. We don't send ads or share it with other masters.",
+        "continue": "Continue",
+        "welcome": "Welcome back, {name}!",
+        "notYou": "Not you?",
+        "service": "Service",
+        "when": "When",
+        "price": "Price",
+        "knownHint": "Your number is already confirmed on this phone, no code needed. A reminder will come in WhatsApp the day before.",
+        "firstName": "Your name",
+        "comment": "Comment for the master",
+        "commentPlaceholder": "Anything the master should know",
+        "reminders": "Remind me about the visit",
+        "remindersHint": "in WhatsApp the day before",
+        "marketing": "Tell me about {name}'s free slots and offers",
+        "services": "Services",
+        "checkingPhone": "Checking the number",
+        "phoneOk": "Number is fine",
+        "firstTitle": "Your first visit",
+        "firstHint": "What name should we book under? {name} sees only your name and number.",
+        "namePlaceholder": "Name"
+      },
+      "success": {
+        "title": "You're booked",
+        "description": "{name} is expecting you on {day} at {time}",
+        "pendingTitle": "Request sent",
+        "pendingDescription": "{name} will confirm your booking for {day} at {time}",
+        "directions": "Directions",
+        "toProfile": "Back to the master's page",
+        "messageNote": "A confirmation and a cancel link will come in WhatsApp. You can cancel online {until}.",
+        "cancelDayBefore": "until {time} the day before",
+        "cancelSameDay": "until {time} on the day",
+        "cancelOn": "until {time}, {day}",
+        "calendarTitle": "Booking with {master}"
+      }
+    },
+    "code": {
+      "title": "Enter the code",
+      "sentTo": "We sent 4 digits via {channel} to {phone}",
+      "aria": "4-digit code",
+      "resendIn": "Send again in {time}",
+      "resend": "Send again",
+      "otherChannel": "Didn't get it? Send via {channel}",
+      "changePhone": "Change number",
+      "get": "Get the code",
+      "confirm": "Confirm",
+      "channelTitle": "Where to send the code",
+      "channels": {
+        "whatsapp": "WhatsApp",
+        "telegram": "Telegram"
+      },
+      "devCode": "Test code: {code}",
+      "enterCode": "Enter the 4-digit code",
+      "invalid": "Wrong code, please try again",
+      "expired": "The code has expired, request a new one",
+      "tooManyAttempts": "Too many attempts, request a new code",
+      "tooManyRequests": "Too many code requests. Try again later",
+      "sendFailed": "Could not send the code, please try again"
+    },
+    "addToCalendar": "Add to calendar",
+    "service": {
+      "priceFrom": "from {price}",
+      "count": {
+        "one": "{count} service",
+        "few": "{count} services",
+        "many": "{count} services",
+        "other": "{count} services"
+      }
+    },
+    "footer": {
+      "book": "Book",
+      "policy": "By continuing, you agree to the {link}",
+      "policyLink": "privacy policy"
+    },
+    "phone": {
+      "country": "Country",
+      "searchCountry": "Search country…"
+    },
+    "errors": {
+      "bookingFailed": "Could not create the booking, please try again",
+      "checkFailed": "Could not check the number, please try again",
+      "phoneInvalid": "Enter a valid phone number",
+      "nameRequired": "Enter your name",
+      "limit": "You already have 2 upcoming bookings with this master. To book more, message the master.",
+      "refused": "Online booking with this master is not available. Please contact the master directly."
+    }
+  },
+  "cancel": {
+    "title": "Your booking",
+    "titleCancelled": "Booking cancelled",
+    "titleMoved": "Booking moved",
+    "titlePast": "This visit has passed",
+    "status": {
+      "confirmed": "Confirmed",
+      "pending": "Awaiting confirmation",
+      "cancelled": "Cancelled"
+    },
+    "rows": {
+      "service": "Service",
+      "when": "When",
+      "address": "Address",
+      "price": "Price"
+    },
+    "move": "Move to another time",
+    "cancel": "Cancel booking",
+    "cancelUntil": "You can cancel online until {when}",
+    "late": "The visit is less than {hours} h away, so online cancellation is closed. Message the master: {name} will offer another time.",
+    "whatsapp": "Message on WhatsApp",
+    "whatsappText": "Hello! I am booked with you on {when}, but I cannot make it.",
+    "cancelledNote": "The slot is free for someone else now. Thank you for letting us know in advance.",
+    "movedNote": "The card shows the new time. The confirmation with a link to the new booking was sent to WhatsApp: use it to cancel or move it again.",
+    "bookAgain": "Book again",
+    "pastNote": "This link no longer opens the booking. You can book again on the master’s page.",
+    "toProfile": "Go to the master’s page",
+    "sheet": {
+      "title": "Cancel the booking?",
+      "description": "{when}. The slot will be freed right away.",
+      "reason": "Reason, if you like",
+      "reasonPlaceholder": "For example: I am ill",
+      "confirm": "Yes, cancel",
+      "keep": "No, keep it"
+    },
+    "errors": {
+      "cancelFailed": "Could not cancel the booking, please try again",
+      "windowClosed": "Online cancellation is closed. Please message the master."
+    },
+    "seo": {
+      "title": "Your booking · Seene"
+    },
+    "reschedule": {
+      "from": "Moving your booking from {when}",
+      "note": "The old booking is cancelled as soon as you confirm the new time.",
+      "action": "Move",
+      "close": "Close",
+      "done": "Booking moved",
+      "doneNote": "The old booking is cancelled and its slot is free.",
+      "unavailable": "This booking can no longer be moved online. Please message the master.",
+      "failed": "Could not move the booking, please try again"
+    }
   }
 }

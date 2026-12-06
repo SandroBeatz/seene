@@ -1,70 +1,54 @@
-const MAX_OTP_ATTEMPTS = 3
-
+/**
+ * Checks a one-time code. On success the device becomes trusted for this phone
+ * and master (see `server/utils/deviceToken.ts`), and only now — after the code —
+ * the client's name and whether they are a client of the master are returned.
+ */
 export default defineEventHandler(async (event) => {
-  const body = await readBody<{ phone?: string; code?: string }>(event)
+  const body = await readBody<{ phone?: string; code?: string; username?: string }>(event)
   const phone = normalizePhone(body.phone)
   const code = normalizeCode(body.code)
   const supabase = useServiceSupabase()
+  const masterUserId = await getMasterUserId(supabase, body.username)
 
-  const { data: otp, error: otpError } = await supabase
-    .from('otp_codes')
-    .select('id, code, attempts')
-    .eq('phone', phone)
-    .eq('used', false)
-    .gt('expires_at', new Date().toISOString())
-    .order('created_at', { ascending: false })
-    .limit(1)
-    .maybeSingle()
+  // Locks the code row, compares and counts the try in one call, so parallel
+  // requests can't beat OTP_MAX_ATTEMPTS and only one of them can use the code.
+  const { data: result, error: otpError } = await supabase.rpc('verify_otp_code', {
+    p_phone: phone,
+    p_code_hash: hashOtpCode(phone, code, getTokenSecret()),
+    p_max_attempts: OTP_MAX_ATTEMPTS
+  })
 
   if (otpError) {
-    throw createError({ statusCode: 500, message: 'Failed to load OTP code' })
+    throw createError({ statusCode: 500, message: 'Failed to check OTP code' })
   }
 
-  if (!otp) {
+  if (result !== 'ok') {
     return {
       success: false,
-      error: 'expired_code'
+      error: result
     }
   }
 
-  if (otp.attempts >= MAX_OTP_ATTEMPTS) {
-    return {
-      success: false,
-      error: 'too_many_attempts'
-    }
+  const [{ data: client, error: clientError }] = await Promise.all([
+    supabase
+      .from('client')
+      .select('first_name')
+      .eq('user_id', masterUserId)
+      .eq('phone', phone)
+      .limit(1)
+      .maybeSingle(),
+    issueDeviceToken(event, supabase, { phone, masterUserId })
+  ])
+
+  if (clientError) {
+    throw createError({ statusCode: 500, message: 'Failed to check client' })
   }
-
-  if (otp.code !== code) {
-    const attempts = otp.attempts + 1
-    const { error: updateError } = await supabase
-      .from('otp_codes')
-      .update({ attempts })
-      .eq('id', otp.id)
-
-    if (updateError) {
-      throw createError({ statusCode: 500, message: 'Failed to update OTP attempts' })
-    }
-
-    return {
-      success: false,
-      error: attempts >= MAX_OTP_ATTEMPTS ? 'too_many_attempts' : 'invalid_code'
-    }
-  }
-
-  const { error: updateError } = await supabase
-    .from('otp_codes')
-    .update({ used: true })
-    .eq('id', otp.id)
-
-  if (updateError) {
-    throw createError({ statusCode: 500, message: 'Failed to mark OTP code as used' })
-  }
-
-  await markPhoneVerified(supabase, phone)
 
   return {
     success: true,
-    token: createPhoneVerificationToken(phone)
+    token: createPhoneVerificationToken(phone),
+    clientExists: Boolean(client),
+    ...(client?.first_name ? { firstName: client.first_name } : {})
   }
 })
 

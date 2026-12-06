@@ -40,27 +40,40 @@ src/app/
 │   ├── onboarding.tsx                  /onboarding
 │   └── welcome.tsx                     legacy /welcome redirect
 ├── (app)/                              signed in with an active profile
-│   ├── _layout.tsx                     tabs base + sibling modal presentations
+│   ├── _layout.tsx                     tabs base + pushed screens + sibling modals
+│   ├── analytics.tsx                   /analytics, pushed from "Сегодня"
+│   ├── clients/[clientId].tsx          /clients/[clientId], pushed over the tab bar
+│   ├── settings/profile.tsx            /settings/profile, pushed over the tab bar
+│   ├── settings/services.tsx           /settings/services, pushed over the tab bar
 │   ├── (tabs)/
 │   │   ├── _layout.tsx                 the only NativeTabs integration point
 │   │   ├── (home)/_layout.tsx          nested Stack; canonical / entry
-│   │   ├── (calendar)/_layout.tsx      nested Stack; /calendar
-│   │   ├── (clients)/_layout.tsx       nested Stack; /clients and dynamic details
-│   │   ├── (analytics)/_layout.tsx     nested Stack; /analytics
-│   │   ├── (settings)/_layout.tsx      nested Stack; /settings and pushed screens
-│   │   └── (home,calendar)/
-│   │       └── appointments/[appointmentId].tsx
-│   │                                      shared appointment details route
+│   │   ├── (calendar)/_layout.tsx      nested Stack; /calendar (month), /calendar-day?date= (day)
+│   │   ├── (clients)/_layout.tsx       nested Stack; /clients
+│   │   └── (settings)/_layout.tsx      nested Stack; /settings
 │   └── (modals)/
 │       ├── appointment-form.tsx           standard route modal
 │       ├── checkout/[appointmentId].tsx   native form sheet
-│       └── quick-create/                   fullscreen modal with nested Stack
-│           ├── _layout.tsx
-│           ├── index.tsx
-│           ├── client.tsx
-│           ├── services.tsx
-│           ├── date-time.tsx
-│           └── review.tsx
+│       ├── personal-time/                  "Личное время": same shape, two steps
+│       │   ├── _layout.tsx                 iOS: native bar per step; Android: modal
+│       │   ├── index.tsx                   1 · when (day, all day or length + start)
+│       │   ├── what.tsx                    2 · name → create the time block
+│       │   ├── custom-time.tsx             "Своё время" sheet over step 1
+│       │   └── month.tsx                   month calendar sheet over step 1
+│       ├── time-block/[blockId]/           personal time from the schedule
+│       │   ├── index.tsx                   preview: name, when, move, delete
+│       │   ├── name.tsx                    another name
+│       │   ├── move.tsx                    another time (the fields of step 1)
+│       │   ├── custom-time.tsx             "Своё время" sheet over the move
+│       │   └── month.tsx                   month calendar sheet over the move
+│       └── quick-create/                   "Новая запись": form sheet with nested Stack
+│           ├── _layout.tsx                 iOS: native bar per step; Android: modal
+│           ├── index.tsx                   1 · client (`?clientId=` skips to services)
+│           ├── services.tsx                2 · services
+│           ├── date-time.tsx               3 · day strip + slot grid
+│           ├── custom-time.tsx             "Своё время" sheet over step 3
+│           ├── month.tsx                   month calendar sheet over step 3
+│           └── review.tsx                  4 · review → create
 └── (dev)/                             compiled route, accessible only in development
     └── uikit/                         catalog and executable navigation examples
 ```
@@ -75,14 +88,18 @@ origin navigator matters, as it does for the appointment route shared by Home an
 | -------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
 | Root `Stack`         | Providers and mutually exclusive session branches                                                   | Always; it is the app shell                                        |
 | `Stack.Protected`    | Makes auth, onboarding, app, restoration, and dev routes available only while their guards are true | Access depends on session/application state                        |
-| Application `Stack`  | Keeps Native Tabs as the base and presents route modals as siblings                                 | A screen must push or present above the whole tab navigator        |
-| Nested tab `Stack`   | Native headers, push history, entity detail routes inside a selected tab                            | A tab has more than one route or needs native header configuration |
-| `NativeTabs`         | The five primary destinations                                                                       | A destination is a peer users switch between frequently            |
+| Application `Stack`  | Keeps Native Tabs as the base; pushed screens and route modals are siblings above it                | A screen pushed from a tab, or presented above the whole tab bar   |
+| Nested tab `Stack`   | The tab root's native header (large title, toolbar, search)                                         | A tab root needs native header configuration                       |
+| `NativeTabs`         | Four primary destinations; the floating "+" create card sits over the bar                          | A destination is a peer users switch between frequently            |
 | Shared route group   | One appointment detail implementation in Home and Calendar stacks                                   | The same screen must retain the navigator context that opened it   |
 | Route modal          | Deep-linkable editing, checkout, and multi-step creation                                            | The overlay is navigation state or owns multiple screens           |
 | `Modal` / `Sheet` UI | Blocking confirmation or transient picker/preview                                                   | The overlay is local UI state and is not a navigable workflow      |
 
-There is no Drawer. The current information architecture already has five primary tab destinations
+Detail screens are not routes of a tab's Stack: a screen pushed there would sit under the tab bar.
+They are routes of the application Stack, so the push slides over the bar and Back reveals it
+again — the native "hides bottom bar when pushed" behaviour.
+
+There is no Drawer. The current information architecture already has four primary tab destinations
 and no secondary global destination set that warrants another persistent navigator. Add a Drawer
 only after a product scenario defines what it owns; do not add one as a capability demo.
 
@@ -131,10 +148,10 @@ protected launch or deep link
   → profile ready: original protected route, otherwise /
   → switch Native Tabs
   → open shared /appointments/:id in the current tab Stack
-  → present /quick-create above all tabs
-  → push client → services → date-time → review inside modal Stack
-  → Back pops one modal step; close dismisses to the origin
-  → finish uses dismissTo('/') to close the complete flow
+  → present /quick-create (or /personal-time) above all tabs (a sheet with its own Stack)
+  → push client → services → date-time → review inside the sheet's Stack
+  → Back pops one step; close (and "Создать") pops the sheet off the app Stack
+  → a deep-linked flow has nothing under it and gives way to /
   → sign out; protected history is removed; /sign-in becomes available
 ```
 
@@ -170,7 +187,7 @@ differs from iOS.
 | Pattern              | Configuration                                               | Use                                                     |
 | -------------------- | ----------------------------------------------------------- | ------------------------------------------------------- |
 | Standard modal       | `presentation: 'modal'`                                     | Focused create/edit screen that returns to its origin   |
-| Fullscreen modal     | `presentation: 'fullScreenModal'` + nested Stack            | Long, focused, multi-step workflow such as quick create |
+| Sheet + nested Stack | iOS `formSheet` (detent 1) + nested Stack; Android `modal`  | Multi-step creation ("Новая запись"): native bar, Back  |
 | Form sheet           | `presentation: 'formSheet'`, numeric detents `[0.45, 0.85]` | Compact checkout flow                                   |
 | React Native `Modal` | Local `visible` state                                       | Blocking confirmation only                              |
 | Gorhom `Sheet`       | Ref-controlled transient overlay                            | Preview, picker, or action sheet without route identity |
@@ -321,6 +338,7 @@ requires a binary built with the iOS 26 SDK; treat SDK upgrades as a focused com
 | `src/app/(app)/(tabs)/_layout.tsx`                                      | Isolated alpha Native Tabs integration      |
 | `src/app/(app)/(tabs)/(home,calendar)/appointments/[appointmentId].tsx` | Shared entity route                         |
 | `src/app/(app)/(modals)/quick-create/_layout.tsx`                       | Nested modal Stack                          |
+| `src/app/(app)/(modals)/personal-time/_layout.tsx`                      | Nested modal Stack                          |
 | `src/shared/lib/navigation/useAuthReturnIntent.ts`                      | Transient protected deep-link return intent |
 | `src/entities/session/model/session.store.ts`                           | Session/profile restoration state           |
 | `src/shared/ui/NavigationHeaderBackground/`                             | Theme-aware native Stack gradient           |

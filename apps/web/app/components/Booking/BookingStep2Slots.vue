@@ -1,47 +1,71 @@
 <script setup lang="ts">
-import { parseDate, type DateValue } from '@internationalized/date'
+import type { MasterPageData } from '#shared/types/master'
 
 interface DayOption {
   date: string
-  dayLabel: string
-  dayNumber: string
-  slots: string[]
-}
-
-interface SlotGroup {
-  key: 'morning' | 'afternoon' | 'evening'
-  icon: string
+  weekday: string
+  day: string
+  label: string
   slots: string[]
 }
 
 const props = defineProps<{
-  username: string
+  data: MasterPageData
+  /** The slot she had picked was taken while she was filling in her details. */
+  slotTaken?: boolean
+  /** Button label before the picked time; "Next" by default. */
+  action?: string
+  /** The button is busy (e.g. moving a booking). */
+  loading?: boolean
+  /** The services cannot be changed here: the total in the footer is not a button. */
+  fixedServices?: boolean
+}>()
+
+defineEmits<{
+  changeServices: []
+  next: []
 }>()
 
 const { $ts, getLocale } = useI18n()
-const bookingState = useBookingState(props.username)
-
-const { data: masterData } = useMasterData(() => props.username)
-const { formatTime, formatWeekdayDate } = useMasterFormat(() => masterData.value?.settings)
+const username = computed(() => props.data.profile.username)
+const bookingState = useBookingState(username.value)
+const summary = useBookingSummary(() => props.data)
+const timezone = computed(() => props.data.timezone)
+const { formatTime } = useMasterFormat(() => props.data.settings, timezone)
 
 const {
   data: availability,
   isPending,
   error,
   refetch
-} = useBookingAvailability(
-  () => props.username,
-  () => bookingState.value.selectedServiceIds
-)
+} = useBookingAvailability(username, () => bookingState.value.selectedServiceIds)
+
+// Days are plain dates in the master's time zone: format them as such (noon UTC
+// stays on the same date in every zone the formatter could use).
+function dateAt(date: string) {
+  return new Date(`${date}T12:00:00Z`)
+}
 
 const days = computed<DayOption[]>(() => {
-  const formatter = new Intl.DateTimeFormat(getLocale(), { weekday: 'short', day: 'numeric' })
+  const short = new Intl.DateTimeFormat(getLocale(), { weekday: 'short', timeZone: 'UTC' })
+  const long = new Intl.DateTimeFormat(getLocale(), {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC'
+  })
 
   return (availability.value ?? []).map(({ date, slots }) => {
-    const parts = Object.fromEntries(
-      formatter.formatToParts(parseLocalDate(date)).map((part) => [part.type, part.value])
-    )
-    return { date, dayLabel: parts.weekday ?? '', dayNumber: parts.day ?? '', slots }
+    const weekday = short.format(dateAt(date)).replace(/\.$/, '')
+    return {
+      date,
+      weekday: weekday.charAt(0).toUpperCase() + weekday.slice(1),
+      day: String(Number(date.slice(8, 10))),
+      label: slots.length
+        ? long.format(dateAt(date))
+        : `${long.format(dateAt(date))}, ${$ts('booking.steps.slots.dayFull')}`,
+      slots
+    }
   })
 })
 
@@ -50,30 +74,62 @@ const selectedDay = computed(() =>
   days.value.find((day) => day.date === bookingState.value.selectedDate)
 )
 
-const monthLabel = computed(() => {
-  const date = bookingState.value.selectedDate ?? days.value[0]?.date
-  if (!date) return ''
-  return new Intl.DateTimeFormat(getLocale(), { month: 'long', year: 'numeric' }).format(
-    parseLocalDate(date)
-  )
+// "October – November" across the horizon.
+const monthsLabel = computed(() => {
+  const first = days.value[0]?.date
+  const last = days.value.at(-1)?.date
+  if (!first || !last) return ''
+  const month = new Intl.DateTimeFormat(getLocale(), { month: 'long', timeZone: 'UTC' })
+  const from = month.format(dateAt(first))
+  const to = month.format(dateAt(last))
+  const label = from === to ? from : `${from} – ${to}`
+  return label.charAt(0).toUpperCase() + label.slice(1)
 })
 
-const slotGroups = computed<SlotGroup[]>(() => {
-  const groups: SlotGroup[] = [
-    { key: 'morning', icon: 'i-lucide-sunrise', slots: [] },
-    { key: 'afternoon', icon: 'i-lucide-sun', slots: [] },
-    { key: 'evening', icon: 'i-lucide-moon', slots: [] }
+// "Bishkek time": a phrase per known zone, else the master's city.
+const ZONE_KEYS: Record<string, string> = {
+  'Asia/Bishkek': 'bishkek',
+  'Asia/Almaty': 'almaty',
+  'America/Toronto': 'toronto',
+  'America/Vancouver': 'vancouver',
+  'America/Edmonton': 'edmonton',
+  'America/Winnipeg': 'winnipeg',
+  'America/Halifax': 'halifax'
+}
+
+const timezoneLabel = computed(() => {
+  const key = ZONE_KEYS[timezone.value]
+  if (key) return $ts(`booking.steps.slots.zones.${key}`)
+  const place =
+    props.data.profile.city ?? (timezone.value.split('/').at(-1) ?? '').replace(/_/g, ' ')
+  return $ts('booking.steps.slots.timezone', { place })
+})
+
+const hourFormatter = computed(
+  () =>
+    new Intl.DateTimeFormat('en-US', {
+      hour: 'numeric',
+      hourCycle: 'h23',
+      timeZone: timezone.value
+    })
+)
+
+const slotGroups = computed(() => {
+  const groups = [
+    { key: 'morning', slots: [] as string[] },
+    { key: 'afternoon', slots: [] as string[] },
+    { key: 'evening', slots: [] as string[] }
   ]
 
   for (const slot of selectedDay.value?.slots ?? []) {
-    const hour = new Date(slot).getHours()
+    const hour = Number(hourFormatter.value.format(new Date(slot)))
     groups[hour < 12 ? 0 : hour < 17 ? 1 : 2]!.slots.push(slot)
   }
 
   return groups.filter((group) => group.slots.length > 0)
 })
 
-// Keep the stored selection only while it is still free; otherwise jump to the
+// Keep the stored choice only while it is still free; otherwise jump to the
 // first day with free time.
 watch(
   days,
@@ -97,25 +153,17 @@ watch(
   { immediate: true }
 )
 
-// --- Day strip scrolling ---
-
-const stripRef = ref<HTMLElement | null>(null)
+const stripRef = useTemplateRef<HTMLElement>('strip')
 
 function scrollToSelected(behavior: ScrollBehavior = 'smooth') {
   nextTick(() => {
     stripRef.value
-      ?.querySelector<HTMLElement>('[data-selected="true"]')
+      ?.querySelector<HTMLElement>('[aria-pressed="true"]')
       ?.scrollIntoView({ behavior, inline: 'center', block: 'nearest' })
   })
 }
 
-watch(
-  () => isPending.value,
-  (pending) => {
-    if (!pending) scrollToSelected('auto')
-  },
-  { immediate: true }
-)
+watch(isPending, (pending) => !pending && scrollToSelected('auto'), { immediate: true })
 
 function selectDate(day: DayOption) {
   if (!day.slots.length) return
@@ -124,206 +172,188 @@ function selectDate(day: DayOption) {
   scrollToSelected()
 }
 
-function selectSlot(slot: string) {
-  bookingState.value.selectedSlot = slot
-}
-
-// --- Month calendar modal ---
-
-const calendarOpen = ref(false)
-
-const calendarValue = computed({
-  get: () =>
-    bookingState.value.selectedDate ? parseDate(bookingState.value.selectedDate) : undefined,
-  set: (value: DateValue | undefined) => {
-    const day = value && days.value.find((item) => item.date === value.toString())
-    if (!day) return
-    selectDate(day)
-    calendarOpen.value = false
-  }
+const nextLabel = computed(() => {
+  const slot = bookingState.value.selectedSlot
+  const action = props.action ?? $ts('booking.header.next')
+  if (!slot) return action
+  const day = new Intl.DateTimeFormat(getLocale(), {
+    weekday: 'short',
+    day: 'numeric',
+    timeZone: timezone.value
+  })
+    .format(new Date(slot))
+    .replace(/[.,]/g, '')
+  return `${action} · ${day.charAt(0).toUpperCase()}${day.slice(1)}, ${formatTime(slot)}`
 })
 
-const calendarMin = computed(() => (days.value[0] ? parseDate(days.value[0].date) : undefined))
-const calendarMax = computed(() => {
-  const last = days.value.at(-1)
-  return last ? parseDate(last.date) : undefined
-})
+// Variant B of the design: the total sits in the footer; tapping it changes the services.
+const footerSummary = computed(() => ({
+  price: summary.priceLabel.value,
+  details: summary.durationLabel.value,
+  aria: $ts('booking.steps.slots.changeServices', {
+    price: summary.priceLabel.value,
+    duration: summary.durationLabel.value
+  })
+}))
 
-function isDateUnavailable(date: DateValue) {
-  return !days.value.find((day) => day.date === date.toString())?.slots.length
-}
-
-function slotCountLabel(count: number) {
-  return $ts('booking.steps.slots.slotCount', { count })
-}
+const isEmpty = computed(() => !isPending.value && !error.value && !hasAnyFreeDay.value)
 </script>
 
 <template>
-  <section class="flex flex-col gap-5">
-    <p class="text-xs text-muted">
-      {{ $ts('booking.steps.slots.description') }}
-    </p>
+  <section class="flex flex-1 flex-col">
+    <div class="seene-reveal flex flex-col gap-4.5 px-4 pt-2">
+      <h1 class="mx-1 font-display text-[26px] font-bold tracking-[-0.03em] text-highlighted">
+        {{ $ts('booking.steps.slots.title') }}
+      </h1>
 
-    <UAlert
-      v-if="error && !availability"
-      color="error"
-      variant="subtle"
-      icon="i-lucide-wifi-off"
-      :title="$ts('booking.steps.slots.loadFailed')"
-      :actions="[
-        {
-          label: $ts('booking.steps.slots.retry'),
-          color: 'error',
-          variant: 'solid',
-          onClick: () => void refetch()
-        }
-      ]"
-    />
+      <slot name="notice" />
 
-    <!-- Loading: day strip + slot grid placeholders -->
-    <template v-else-if="isPending">
-      <USkeleton class="h-5 w-32" />
-      <div class="-mx-4 flex gap-1.5 overflow-hidden px-4" aria-hidden="true">
-        <USkeleton v-for="index in 8" :key="index" class="h-16 w-12 shrink-0 rounded-lg" />
-      </div>
-      <div class="flex flex-col gap-3" aria-hidden="true">
-        <USkeleton class="h-4 w-24" />
-        <div class="grid grid-cols-4 gap-2 sm:grid-cols-5">
-          <USkeleton v-for="index in 8" :key="index" class="h-9 rounded-3xl" />
-        </div>
-      </div>
-      <p class="flex items-center justify-center gap-2 text-sm text-muted" role="status">
-        <UIcon name="i-lucide-loader-circle" class="size-4 animate-spin" />
-        {{ $ts('booking.steps.slots.loading') }}
-      </p>
-    </template>
+      <UAlert
+        v-if="slotTaken"
+        color="warning"
+        variant="subtle"
+        icon="i-lucide-clock-alert"
+        class="rounded-[14px]"
+        :title="$ts('booking.steps.slots.taken')"
+      />
 
-    <UEmpty
-      v-else-if="!hasAnyFreeDay"
-      icon="i-lucide-calendar-x"
-      :title="$ts('booking.steps.slots.noSlots')"
-      :description="$ts('booking.steps.slots.noUpcomingSlots')"
-      variant="naked"
-    />
+      <UAlert
+        v-if="error && !availability"
+        color="error"
+        variant="subtle"
+        icon="i-lucide-wifi-off"
+        class="rounded-[14px]"
+        :title="$ts('booking.steps.slots.loadFailed')"
+        :actions="[
+          {
+            label: $ts('booking.steps.slots.retry'),
+            color: 'error',
+            variant: 'solid',
+            onClick: () => void refetch()
+          }
+        ]"
+      />
 
-    <template v-else>
-      <!-- Day strip -->
-      <div class="flex flex-col gap-3">
-        <div class="flex items-center justify-between gap-3">
-          <span class="text-base font-semibold capitalize text-highlighted">{{ monthLabel }}</span>
-          <div class="flex shrink-0 items-center gap-3 text-xs text-muted">
-            <span class="inline-flex items-center gap-1.5">
-              <span class="size-2 rounded-full bg-success" />
-              {{ $ts('booking.steps.slots.legendFree') }}
-            </span>
-            <span class="inline-flex items-center gap-1.5">
-              <span class="size-2 rounded-full bg-accented" />
-              {{ $ts('booking.steps.slots.legendBusy') }}
-            </span>
+      <div
+        v-else-if="isPending"
+        role="status"
+        aria-busy="true"
+        :aria-label="$ts('booking.steps.slots.loading')"
+        class="flex flex-col gap-4.5"
+      >
+        <div class="flex flex-col gap-2.5">
+          <div class="flex h-5.5 items-center justify-between px-1">
+            <span class="seene-skeleton h-4 w-33 rounded-md" />
+            <span class="seene-skeleton h-3 w-26 rounded-md" />
+          </div>
+          <div class="-mx-4 flex gap-1.5 overflow-hidden px-4">
+            <span v-for="index in 7" :key="index" class="seene-skeleton h-18 w-13 shrink-0 rounded-[16px]" />
           </div>
         </div>
+        <div v-for="(count, row) in [8, 4]" :key="row" class="flex flex-col gap-2">
+          <span class="seene-skeleton mx-1 my-0.75 h-3 rounded-md" :class="row ? 'w-14' : 'w-11'" />
+          <div class="grid grid-cols-4 gap-1.5">
+            <span v-for="index in count" :key="index" class="seene-skeleton h-11 rounded-[12px]" />
+          </div>
+        </div>
+      </div>
 
-        <div ref="stripRef" class="-mx-4 snap-x overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
-          <div class="flex w-max gap-1.5">
-            <UButton
+      <div v-else-if="isEmpty" class="flex flex-col items-center gap-2.5 px-4 pt-16 text-center">
+        <span class="flex size-16 items-center justify-center rounded-full bg-muted text-muted">
+          <UIcon name="i-lucide-calendar-x" class="size-7" />
+        </span>
+        <h2 class="mt-2 font-display text-xl font-bold tracking-[-0.02em] text-highlighted">
+          {{ $ts('booking.steps.slots.noSlots') }}
+        </h2>
+        <p class="text-[15px] leading-normal text-muted">
+          {{
+            $ts('booking.steps.slots.noUpcomingSlots', { days: data.settings.booking_horizon_days })
+          }}
+        </p>
+        <UButton
+          :label="$ts('booking.steps.slots.otherService')"
+          class="mt-3.5 rounded-[16px] px-6 py-3.75 text-[15px] font-semibold"
+          @click="$emit('changeServices')"
+        />
+      </div>
+
+      <template v-else>
+        <div class="flex flex-col gap-2.5">
+          <div class="flex items-center justify-between gap-3 px-1">
+            <span class="text-[15px] font-semibold text-highlighted">{{ monthsLabel }}</span>
+            <span class="text-xs text-muted">{{ timezoneLabel }}</span>
+          </div>
+
+          <div
+            ref="strip"
+            class="-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none]"
+          >
+            <button
               v-for="day in days"
               :key="day.date"
-              :data-selected="bookingState.selectedDate === day.date"
+              type="button"
               :disabled="!day.slots.length"
               :aria-pressed="bookingState.selectedDate === day.date"
-              :aria-label="
-                day.slots.length
-                  ? `${formatWeekdayDate(parseLocalDate(day.date))}, ${slotCountLabel(day.slots.length)}`
-                  : `${formatWeekdayDate(parseLocalDate(day.date))}, ${$ts('booking.steps.slots.dayFull')}`
+              :aria-label="day.label"
+              class="flex h-18 w-13 shrink-0 flex-col items-center justify-center gap-1 rounded-[16px] border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-40"
+              :class="
+                bookingState.selectedDate === day.date
+                  ? 'border-primary bg-primary text-inverted'
+                  : 'border-default bg-elevated text-highlighted'
               "
-              color="neutral"
-              variant="outline"
-              :ui="{
-                base: [
-                  'h-16 w-12 shrink-0 snap-center flex-col justify-center gap-0.5 rounded-lg p-0 transition',
-                  bookingState.selectedDate === day.date
-                    ? 'bg-inverted text-inverted ring-inverted hover:bg-inverted/90'
-                    : day.slots.length
-                      ? 'bg-default text-highlighted'
-                      : 'bg-elevated text-dimmed ring-transparent disabled:opacity-100'
-                ].join(' ')
-              }"
               @click="selectDate(day)"
             >
-              <span class="text-[10px] font-medium uppercase opacity-80">{{ day.dayLabel }}</span>
+              <span class="text-xs">{{ day.weekday }}</span>
+              <span class="font-display text-lg leading-none font-bold">{{ day.day }}</span>
               <span
-                class="text-base font-semibold leading-tight"
-                :class="{ 'line-through decoration-1': !day.slots.length }"
-              >
-                {{ day.dayNumber }}
-              </span>
-              <span
-                class="size-1.5 rounded-full"
-                :class="day.slots.length ? 'bg-success' : 'bg-transparent'"
+                class="size-1 rounded-full"
+                :class="
+                  !day.slots.length
+                    ? 'bg-transparent'
+                    : bookingState.selectedDate === day.date
+                      ? 'bg-(--ui-text-inverted)'
+                      : 'bg-primary'
+                "
               />
-            </UButton>
+            </button>
           </div>
-        </div>
-      </div>
-
-      <!-- Slots for the selected day -->
-      <div v-if="selectedDay" class="flex flex-col gap-4">
-        <div class="flex items-center justify-between gap-3">
-          <UDrawer
-            v-model:open="calendarOpen"
-            :title="$ts('booking.steps.slots.calendarTitle')"
-            :ui="{
-              container: 'mx-auto w-full max-w-lg',
-              body: 'flex justify-center pb-[max(1rem,env(safe-area-inset-bottom))]'
-            }"
-          >
-            <UButton
-              color="neutral"
-              variant="ghost"
-              size="sm"
-              icon="i-lucide-calendar-days"
-              trailing-icon="i-lucide-chevron-down"
-              :label="formatWeekdayDate(parseLocalDate(selectedDay.date))"
-              :aria-label="`${formatWeekdayDate(parseLocalDate(selectedDay.date))}, ${$ts('booking.steps.slots.openCalendar')}`"
-              class="-ml-2 min-w-0 text-sm font-medium capitalize text-highlighted"
-            />
-
-            <template #body>
-              <UCalendar
-                v-model="calendarValue"
-                color="primary"
-                :min-value="calendarMin"
-                :max-value="calendarMax"
-                :is-date-unavailable="isDateUnavailable"
-                :week-starts-on="1"
-                :year-controls="false"
-                class="w-full"
-              />
-            </template>
-          </UDrawer>
         </div>
 
         <div v-for="group in slotGroups" :key="group.key" class="flex flex-col gap-2">
-          <span class="inline-flex items-center gap-1.5 text-xs font-medium uppercase text-muted">
-            <UIcon :name="group.icon" class="size-3.5" />
+          <p class="px-1 text-[13px] text-muted">
             {{ $ts(`booking.steps.slots.groups.${group.key}`) }}
-          </span>
-          <div class="grid grid-cols-4 gap-2 sm:grid-cols-5">
-            <UButton
+          </p>
+          <div class="grid grid-cols-4 gap-1.5">
+            <button
               v-for="slot in group.slots"
               :key="slot"
-              :label="formatTime(slot)"
-              :variant="bookingState.selectedSlot === slot ? 'solid' : 'outline'"
+              type="button"
               :aria-pressed="bookingState.selectedSlot === slot"
-              color="primary"
-              size="sm"
-              block
-              class="h-9 text-sm font-medium"
-              @click="selectSlot(slot)"
-            />
+              class="h-11 rounded-[12px] border text-[15px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              :class="
+                bookingState.selectedSlot === slot
+                  ? 'border-primary bg-primary text-inverted'
+                  : 'border-default bg-elevated text-highlighted'
+              "
+              @click="bookingState.selectedSlot = slot"
+            >
+              {{ formatTime(slot) }}
+            </button>
           </div>
         </div>
-      </div>
-    </template>
+      </template>
+      <div class="h-2" />
+    </div>
+
+    <BookingFooter
+      v-if="!isEmpty"
+      :label="nextLabel"
+      :disabled="!bookingState.selectedSlot"
+      :loading="loading"
+      :summary="footerSummary"
+      :summary-tap="!fixedServices"
+      @click="$emit('next')"
+      @summary="$emit('changeServices')"
+    />
   </section>
 </template>

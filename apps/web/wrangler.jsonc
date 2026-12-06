@@ -1,0 +1,26 @@
+// Production: getseene.app on Cloudflare Workers.
+// Built by Workers Builds from `main`: root directory = repo root,
+// build `NODE_OPTIONS=--max-old-space-size=6144 NITRO_PRESET=cloudflare_module pnpm web build`,
+// deploy `pnpm --filter @seene/web exec wrangler deploy`.
+// Nitro merges this file into .output/server/wrangler.json (main, assets).
+// Secrets (NUXT_SUPABASE_SERVICE_ROLE_KEY, NUXT_PHONE_VERIFICATION_TOKEN_SECRET)
+// are set in the dashboard or with `wrangler secret put`, never here.
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "seene-web",
+  "compatibility_date": "2025-09-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  // Prerendered pages are privacy/index.html: serve them at /privacy, not /privacy/.
+  "assets": { "html_handling": "drop-trailing-slash" },
+  "routes": [
+    { "pattern": "getseene.app", "custom_domain": true },
+    { "pattern": "www.getseene.app", "custom_domain": true }
+  ],
+  // Same pattern as `scheduledTasks` in nuxt.config.ts (task accounts:purge).
+  "triggers": { "crons": ["0 4 * * *"] },
+  "vars": {
+    "NUXT_SUPABASE_URL": "",
+    "NUXT_PUBLIC_SITE_URL": "https://getseene.app"
+  }
+}

@@ -1,39 +1,52 @@
 /**
- * Step 5 write: INSERT master_profile → UPSERT master_settings (non-fatal) →
- * refresh the session profile so the guard routes to home. Mirrors the web's
- * single-transaction finish (docs/business-logic.md §3 Step 5).
+ * The end of onboarding, in two moves so the "creating" animation can play out:
+ *
+ * 1. `useCompleteOnboarding` — draft → `complete_onboarding` payload → one RPC.
+ *    The session profile is not refreshed yet, so the root guard keeps the user here.
+ *    Then, best effort, the Google photo becomes the profile's avatar.
+ * 2. `useEnterApp` — refresh the session profile (the root guard then opens the app)
+ *    and clear the draft. Run on "Готово!" once the profile exists; Today then shows
+ *    "Профиль создан" once.
  */
 import { useMutation } from '@tanstack/react-query';
-import { createMasterProfile, type OnboardingDraft, upsertMasterSettings } from '@/entities/master';
-import { useSessionStore } from '@/entities/session';
+import { completeOnboarding, importAvatar } from '@/entities/master';
+import { avatarFromUser, useSessionStore } from '@/entities/session';
 import { type AppError, normalizeError } from '@/shared/api/errors';
-import { useLocaleStore } from '@/shared/lib/i18n';
-import { useThemeStore } from '@/shared/theme/theme.store';
+import { useOnboardingDraft } from './draft.store';
+import { readDeviceContext } from './device';
+import { buildPayload } from './payload';
+import { profileCreatedNotice } from './profile-created';
 
 export function useCompleteOnboarding() {
-  return useMutation<void, AppError, OnboardingDraft>({
-    mutationFn: async (draft: OnboardingDraft) => {
-      const userId = useSessionStore.getState().session?.user.id;
-      if (!userId) throw { kind: 'unauthorized' as const };
-
+  return useMutation<void, AppError, void>({
+    mutationFn: async () => {
       try {
-        await createMasterProfile(userId, draft);
+        await completeOnboarding(buildPayload(useOnboardingDraft.getState(), readDeviceContext()));
+      } catch (e) {
+        const error = normalizeError(e);
+        // A retry after the write landed (e.g. the response was lost): the profile
+        // exists, which is all this step needs.
+        if (error.kind !== 'already_completed') throw error;
+      }
+      const user = useSessionStore.getState().session?.user;
+      const photo = avatarFromUser(user);
+      // A missing photo is not worth failing onboarding over: initials stand in.
+      if (user && photo) await importAvatar(user.id, photo).catch(() => undefined);
+    },
+  });
+}
+
+export function useEnterApp() {
+  return useMutation<void, AppError, void>({
+    mutationFn: async () => {
+      // Before the refresh: it swaps to the app, where Today reads this.
+      profileCreatedNotice.mark();
+      try {
+        await useSessionStore.getState().refreshProfile();
       } catch (e) {
         throw normalizeError(e);
       }
-
-      // Settings are a best-effort follow-up — a failure must not block onboarding.
-      try {
-        await upsertMasterSettings(userId, {
-          time_format: draft.time_format,
-          language: useLocaleStore.getState().locale ?? 'en',
-          theme: useThemeStore.getState().mode,
-        });
-      } catch (e) {
-        if (__DEV__) console.warn('[onboarding] master_settings upsert failed (non-fatal)', e);
-      }
-
-      await useSessionStore.getState().refreshProfile();
+      useOnboardingDraft.getState().reset();
     },
   });
 }

@@ -1,15 +1,4 @@
-import type { Json } from '#shared/types/supabase'
-import {
-  type AppointmentRow,
-  type TimeBlockRow,
-  addDays,
-  buildFreeSlots,
-  getProfileSchedule,
-  getProfileTimezone,
-  getScheduleDay,
-  utcMsToLocalDate,
-  zonedTimeToUtc
-} from '../../../utils/slots'
+import { getProfileTimezone, utcMsToLocalDate } from '../../../utils/slots'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const ISO_DATETIME_WITH_ZONE_RE = /^\d{4}-\d{2}-\d{2}T.+(?:Z|[+-]\d{2}:\d{2})$/
@@ -22,31 +11,18 @@ type AppointmentRequestBody = {
   last_name?: unknown
   note?: unknown
   otp_token?: unknown
+  reminders_consent?: unknown
+  marketing_consent?: unknown
 }
 
 type BookingResponse = {
-  booking: {
-    id: string
-    starts_at: string
-    ends_at: string
-    services: MasterService[]
-    master: {
-      first_name: string
-      last_name: string
-    }
-  }
+  /** Personal link to cancel or move this booking */
+  link: string
+  booking: OnlineBooking
 }
 
-type MasterService = {
-  id: string
-  category_id: string | null
-  name: string
-  description: string | null
-  duration: number
-  price: number
-  color: string
-  sort_order: number
-}
+/** Matches the field's limit on the booking form. */
+const NOTE_MAX_LENGTH = 500
 
 export default defineEventHandler(async (event) => {
   const username = getRouterParam(event, 'username')
@@ -62,126 +38,85 @@ export default defineEventHandler(async (event) => {
   const firstName = parseName(body.first_name, 'first_name')
   const lastName = parseName(body.last_name, 'last_name')
   const note = parseNote(body.note)
+  const remindersConsent = parseConsent(body.reminders_consent, 'reminders_consent')
+  const marketingConsent = parseConsent(body.marketing_consent, 'marketing_consent')
 
   const supabase = useServiceSupabase()
-  const hasFreshToken = verifyPhoneVerificationToken(body.otp_token, phone)
 
-  // Step 1: load master profile (schedule needed for slot validation). A phone
-  // confirmed on an earlier booking needs no OTP token.
-  const [{ data: profile }, phoneVerified] = await Promise.all([
-    supabase
-      .from('master_profile')
-      .select('id, user_id, schedule')
-      .eq('username', username)
-      .maybeSingle(),
-    hasFreshToken ? true : isPhoneVerified(supabase, phone)
-  ])
+  // Step 1: load master profile (schedule needed for slot validation)
+  const { data: profile } = await supabase
+    .from('master_profile')
+    .select('id, user_id, first_name, last_name, schedule')
+    .eq('username', username)
+    .is('deactivated_at', null)
+    .maybeSingle()
+
+  // A deactivated master's page is closed; the RPC below doesn't know about that.
+  if (!profile) {
+    throw createError({ statusCode: 404, message: 'Master not found' })
+  }
+
+  // The phone is proven either by a code entered just now (otp_token) or by
+  // this device, trusted for this phone with this master after an earlier code.
+  const phoneVerified =
+    verifyPhoneVerificationToken(body.otp_token, phone) ||
+    (await readDevicePhone(event, supabase, profile.user_id)) === phone
 
   if (!phoneVerified) {
     throw createError({ statusCode: 401, message: 'Phone verification is required' })
   }
 
+  const holderHash = readHolderHash(event)
+  let messageSettings: { language: string | null; time_format: number | null } | null = null
+  let commentAllowed = true
+
   // If master not found, let the RPC return master_not_found
   if (profile) {
-    const startsAtMs = new Date(startsAt).getTime()
-    const nowMs = Date.now()
-    const timezone = getProfileTimezone(profile.schedule)
-    const localDate = utcMsToLocalDate(startsAtMs, timezone)
-    const dayStart = zonedTimeToUtc(localDate, '00:00:00', timezone)
-    const dayEnd = zonedTimeToUtc(addDays(localDate, 1), '00:00:00', timezone)
-
-    // Step 2: load settings + services + day's busy intervals in parallel
-    const [
-      { data: settingsRow },
-      { data: services },
-      { data: appointments },
-      { data: timeBlocks },
-      { data: bookings }
-    ] = await Promise.all([
+    const [{ data: settingsRow }, { data: services }] = await Promise.all([
       supabase
         .from('master_settings')
         .select(
-          'online_booking_enabled, booking_min_notice_minutes, booking_buffer_minutes, calendar_slot_step_minutes'
+          'online_booking_enabled, booking_min_notice_minutes, booking_buffer_minutes, calendar_slot_step_minutes, language, time_format, booking_allow_comment'
         )
         .eq('user_id', profile.user_id)
         .maybeSingle(),
       supabase
         .from('service')
-        .select('id, duration')
+        .select('id, duration, buffer_after_minutes')
         .eq('user_id', profile.user_id)
         .eq('is_active', true)
-        .in('id', serviceIds),
-      supabase
-        .from('appointments')
-        .select('start_at, duration')
-        .eq('user_id', profile.user_id)
-        .neq('status', 'cancelled')
-        .lt('start_at', dayEnd.toISOString())
-        .gte('start_at', dayStart.toISOString()),
-      supabase
-        .from('time_block')
-        .select('start_at, end_at, all_day')
-        .eq('user_id', profile.user_id)
-        .lt('start_at', dayEnd.toISOString())
-        .gt('end_at', dayStart.toISOString()),
-      supabase
-        .from('bookings')
-        .select('starts_at, ends_at')
-        .eq('master_id', profile.id)
-        .neq('status', 'cancelled')
-        .lt('starts_at', dayEnd.toISOString())
-        .gt('ends_at', dayStart.toISOString())
+        .eq('show_online', true)
+        .in('id', serviceIds)
     ])
 
-    // Gate: online_booking_enabled
     if (!settingsRow || !settingsRow.online_booking_enabled) {
       throw createError({ statusCode: 403, message: 'Online booking is disabled' })
     }
+    messageSettings = settingsRow
+    commentAllowed = settingsRow.booking_allow_comment
 
-    const minNoticeMinutes = settingsRow.booking_min_notice_minutes ?? 0
-    const bufferMinutes = settingsRow.booking_buffer_minutes ?? 0
-    const slotStepMinutes = settingsRow.calendar_slot_step_minutes ?? 15
-
-    // Gate: min_notice — slot must start at least minNotice minutes from now
-    if (startsAtMs < nowMs + minNoticeMinutes * 60_000) {
-      throw createError({ statusCode: 409, message: 'Slot is unavailable' })
-    }
-
-    // Gate: slot availability — reuse buildFreeSlots as single source of truth
-    const schedule = getProfileSchedule(profile.schedule)
-    if (schedule && services && services.length === serviceIds.length) {
-      const scheduleDay = getScheduleDay(schedule, localDate)
-
-      if (!scheduleDay?.enabled) {
-        throw createError({ statusCode: 409, message: 'Slot is unavailable' })
-      }
-
-      const serviceDuration = services.reduce((total, s) => total + s.duration, 0)
-      const bookingRows: AppointmentRow[] = (bookings ?? []).map((b) => ({
-        start_at: b.starts_at,
-        duration: Math.round(
-          (new Date(b.ends_at).getTime() - new Date(b.starts_at).getTime()) / 60_000
-        )
-      }))
-
-      const freeSlots = buildFreeSlots({
-        date: localDate,
-        scheduleDay,
-        appointments: [...(appointments ?? []), ...bookingRows] as AppointmentRow[],
-        timeBlocks: (timeBlocks ?? []) as TimeBlockRow[],
-        serviceDuration,
-        timezone,
-        slotStepMinutes,
-        bufferMinutes,
-        minNoticeMinutes,
-        nowMs
+    // Gate: the slot is one she could have been shown (schedule, breaks, step,
+    // notice, vacation, other clients' holds). The RPC repeats the conflict
+    // checks under the master's lock.
+    if (services && services.length === serviceIds.length) {
+      const startsAtMs = new Date(startsAt).getTime()
+      const [day] = await loadDailySlots({
+        supabase,
+        profile,
+        settings: settingsRow,
+        dates: [utcMsToLocalDate(startsAtMs, getProfileTimezone(profile.schedule))],
+        durationMinutes: services.reduce((total, s) => total + s.duration, 0),
+        visitBufferMinutes: visitBuffer(services),
+        holderHash
       })
 
-      if (!freeSlots.includes(startsAt)) {
+      if (!day?.slots.includes(startsAt) && !(await isOwnRecentBooking(profile.user_id))) {
         throw createError({ statusCode: 409, message: 'Slot is unavailable' })
       }
     }
   }
+
+  const link = createBookingLinkToken()
 
   const { data, error } = await supabase.rpc('create_appointment_from_booking', {
     p_username: username,
@@ -190,14 +125,63 @@ export default defineEventHandler(async (event) => {
     p_phone: phone,
     p_first_name: firstName ?? undefined,
     p_last_name: lastName ?? undefined,
-    p_note: note ?? undefined
+    p_note: commentAllowed ? (note ?? undefined) : undefined,
+    p_holder_hash: holderHash ?? undefined,
+    p_reminders_consent: remindersConsent ?? undefined,
+    p_marketing_consent: marketingConsent ?? undefined,
+    p_future_limit: FUTURE_BOOKINGS_LIMIT,
+    p_link_hash: link.hash
   })
 
   if (error) {
     throw mapCreateAppointmentError(error.message)
   }
 
-  return parseBookingResponse(data)
+  const { created, booking } = parseBookingRpcResult(data)
+
+  // Only fills in what the master hasn't chosen; the booking stands either way.
+  const language = clientLanguageFromHeader(getHeader(event, 'accept-language'))
+  if (created && language) {
+    await supabase
+      .from('client')
+      .update({ language })
+      .eq('user_id', profile.user_id)
+      .eq('phone', phone)
+      .is('language', null)
+  }
+
+  // The confirmation goes once, for the booking just made (not on a repeated tap).
+  const linkUrl =
+    created && profile
+      ? await sendBookingConfirmation(event, {
+          phone,
+          profile,
+          settings: messageSettings,
+          booking,
+          linkToken: link.token
+        })
+      : bookingLinkUrl(event, link.token, messageLocale(messageSettings?.language))
+
+  return { link: linkUrl, booking } satisfies BookingResponse
+
+  /**
+   * A repeated tap after the booking went through: her own appointment now
+   * occupies the slot. Let the RPC answer with that booking instead of a 409.
+   */
+  async function isOwnRecentBooking(masterUserId: string) {
+    const { data: rows } = await supabase
+      .from('appointments')
+      .select('id, client!inner(phone)')
+      .eq('user_id', masterUserId)
+      .eq('start_at', startsAt)
+      .eq('source', 'online_booking')
+      .neq('status', 'cancelled')
+      .eq('client.phone', phone)
+      .gt('created_at', new Date(Date.now() - 10 * 60_000).toISOString())
+      .limit(1)
+
+    return Boolean(rows?.length)
+  }
 })
 
 function parseServiceIds(value: unknown) {
@@ -240,7 +224,19 @@ function parseName(value: unknown, field: string) {
     throw createError({ statusCode: 400, message: `${field} must be a string` })
   }
 
-  return value.trim() || null
+  return value.trim().slice(0, NOTE_MAX_LENGTH) || null
+}
+
+function parseConsent(value: unknown, field: string) {
+  if (value === undefined || value === null) {
+    return null
+  }
+
+  if (typeof value !== 'boolean') {
+    throw createError({ statusCode: 400, message: `${field} must be a boolean` })
+  }
+
+  return value
 }
 
 function parseNote(value: unknown) {
@@ -253,45 +249,4 @@ function parseNote(value: unknown) {
   }
 
   return value.trim() || null
-}
-
-function mapCreateAppointmentError(message: string) {
-  if (message.includes('master_not_found')) {
-    return createError({ statusCode: 404, message: 'Master not found' })
-  }
-
-  if (message.includes('slot_unavailable')) {
-    return createError({ statusCode: 409, message: 'Slot is unavailable' })
-  }
-
-  if (message.includes('services_unavailable')) {
-    return createError({ statusCode: 400, message: 'One or more services are unavailable' })
-  }
-
-  if (message.includes('client_name_required')) {
-    return createError({ statusCode: 400, message: 'First name is required for new clients' })
-  }
-
-  if (
-    message.includes('username_required') ||
-    message.includes('services_required') ||
-    message.includes('starts_at_required') ||
-    message.includes('phone_required')
-  ) {
-    return createError({ statusCode: 400, message: 'Appointment request is invalid' })
-  }
-
-  return createError({ statusCode: 500, message: 'Failed to create appointment' })
-}
-
-function parseBookingResponse(value: Json | null): BookingResponse {
-  if (!isRecord(value) || !isRecord(value.booking)) {
-    throw createError({ statusCode: 500, message: 'Appointment response is invalid' })
-  }
-
-  return value as unknown as BookingResponse
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value && typeof value === 'object' && !Array.isArray(value))
 }
