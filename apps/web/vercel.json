@@ -1,4 +1,10 @@
 {
   "regions": ["sin1"],
-  "crons": [{ "path": "/api/cron/purge-accounts", "schedule": "0 4 * * *" }]
+  "crons": [{ "path": "/api/cron/purge-accounts", "schedule": "0 4 * * *" }],
+  "git": {
+    "deploymentEnabled": {
+      "**": false,
+      "develop": true
+    }
+  }
 }
