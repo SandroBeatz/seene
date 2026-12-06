@@ -1,6 +1,7 @@
 // Production: getseene.app on Cloudflare Workers.
-// Built by Workers Builds from `main`: root directory apps/web,
-// build `NITRO_PRESET=cloudflare_module pnpm build`, deploy `npx wrangler deploy`.
+// Built by Workers Builds from `main`: root directory = repo root,
+// build `NODE_OPTIONS=--max-old-space-size=6144 NITRO_PRESET=cloudflare_module pnpm web build`,
+// deploy `pnpm --filter @seene/web exec wrangler deploy`.
 // Nitro merges this file into .output/server/wrangler.json (main, assets).
 // Secrets (NUXT_SUPABASE_SERVICE_ROLE_KEY, NUXT_PHONE_VERIFICATION_TOKEN_SECRET)
 // are set in the dashboard or with `wrangler secret put`, never here.
