@@ -1,5 +1,5 @@
 /**
- * "Приём записей" (design AppMenuBooking, manual confirmation moved up next to the main
+ * "Онлайн-запись" (design AppMenuBooking, manual confirmation moved up next to the main
  * switch as the owner asked). Left out for now: prepayment (no payment flow),
  * "Спрашивать имя" (a new client's name is required, a returning client isn't asked),
  * notifications (push, phase 10) and the message after booking (templates, phase 8).

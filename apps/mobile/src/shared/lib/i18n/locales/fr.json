@@ -1832,11 +1832,11 @@
       "visitsNone": "pas assez pour une visite"
     },
     "booking": {
-      "title": "Prise de rendez-vous",
+      "title": "Réservation en ligne",
       "on": "Activée",
       "off": "Désactivée",
-      "accept": "Accepter les réservations",
-      "acceptHint": "Les clients réservent via votre lien",
+      "accept": "Réservation en ligne",
+      "acceptHint": "Vos clients pourront réserver depuis votre page",
       "link": "Lien : {{link}}",
       "rules": "Règles de réservation",
       "manual": "Confirmer manuellement",
