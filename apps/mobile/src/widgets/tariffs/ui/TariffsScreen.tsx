@@ -7,7 +7,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
-import { Icon, ScreenScrollView, SegmentedControl, Text } from '@/shared/ui';
+import { PLAN_ICON } from '@/shared/config/plans';
+import { Icon, type IconName, ScreenScrollView, SegmentedControl, Text } from '@/shared/ui';
 
 type Period = 'month' | 'year';
 
@@ -32,6 +33,7 @@ export function TariffsScreen() {
       />
 
       <PlanCard
+        icon={PLAN_ICON.free}
         title={t('menuHome.tariffs.free.title')}
         price={FREE_PRICE}
         note={t('menuHome.tariffs.free.note')}
@@ -47,6 +49,7 @@ export function TariffsScreen() {
 
       <PlanCard
         featured
+        icon={PLAN_ICON.pro}
         title={t('menuHome.tariffs.pro.title')}
         badge={t('menuHome.tariffs.pro.badge')}
         price={PRO_PRICE[period]}
@@ -71,6 +74,7 @@ export function TariffsScreen() {
 }
 
 function PlanCard({
+  icon,
   title,
   badge,
   price,
@@ -81,6 +85,7 @@ function PlanCard({
   status,
   featured = false,
 }: {
+  icon: IconName;
   title: string;
   badge?: string;
   price: string;
@@ -95,6 +100,7 @@ function PlanCard({
   return (
     <View style={[styles.card, featured && styles.cardFeatured]}>
       <View style={styles.head}>
+        <Icon name={icon} size="sm" color={featured ? 'accent.onAccent' : 'content.primary'} />
         <Text variant="bodyStrong" color={ink}>
           {title}
         </Text>

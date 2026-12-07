@@ -8,6 +8,7 @@ import { Pressable, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 import { useDeactivateAccount, useSessionStore } from '@/entities/session';
 import { showAlert } from '@/shared/lib/haptics';
+import { PLAN_ICON } from '@/shared/config/plans';
 import {
   Button,
   Icon,
@@ -56,7 +57,7 @@ export function AccountScreen() {
       <View style={styles.plan}>
         <View style={styles.planRow}>
           <View style={styles.planIcon}>
-            <Icon name="starOutline" size="md" weight="light" />
+            <Icon name={PLAN_ICON.free} size="md" weight="light" />
           </View>
           <View style={styles.planText}>
             <Text variant="bodyStrong">{t('menuHome.tariffs.currentPlan')}</Text>
