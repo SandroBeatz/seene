@@ -2078,5 +2078,125 @@
     "placeholder": "For example, Fine Line",
     "confirm": "Add",
     "removeA11y": "Remove “{{tag}}”"
+  },
+  "directions": {
+    "title": "Directions",
+    "empty": "Not set",
+    "hint": "Pick what you work in. Clients see it on your profile.",
+    "add": "Your own",
+    "placeholder": "For example, Dotwork",
+    "limit": "Up to 30 directions",
+    "catalog": {
+      "lashes": {
+        "classic": "Classic",
+        "volume": "Volume",
+        "mega_volume": "Mega volume",
+        "lamination": "Lash lift",
+        "wet_effect": "Wet look",
+        "colored": "Coloured lashes"
+      },
+      "brows": {
+        "architecture": "Brow shaping",
+        "lamination": "Brow lamination",
+        "henna": "Henna brows",
+        "tinting": "Brow tint",
+        "waxing": "Brow waxing"
+      },
+      "manicure": {
+        "classic": "Classic manicure",
+        "hardware": "E-file manicure",
+        "gel_polish": "Gel polish",
+        "extensions": "Nail extensions",
+        "nail_art": "Nail art",
+        "japanese": "Japanese manicure"
+      },
+      "pedicure": {
+        "classic": "Classic pedicure",
+        "hardware": "E-file pedicure",
+        "medical": "Medical pedicure",
+        "gel_polish": "Gel polish",
+        "spa": "Spa pedicure"
+      },
+      "hair": {
+        "womens_cuts": "Women’s cuts",
+        "coloring": "Colouring",
+        "blonding": "Blonding",
+        "keratin": "Keratin & botox",
+        "styling": "Styling & updos",
+        "extensions": "Hair extensions",
+        "curly": "Curly hair"
+      },
+      "barbers": {
+        "cuts": "Men’s cuts",
+        "fade": "Fade",
+        "beard": "Beard",
+        "shave": "Shave",
+        "kids": "Kids’ cuts"
+      },
+      "makeup": {
+        "day": "Everyday makeup",
+        "evening": "Evening makeup",
+        "bridal": "Bridal",
+        "photo": "Photo & video",
+        "lessons": "Makeup lessons"
+      },
+      "skincare": {
+        "cleansing": "Facial cleansing",
+        "peels": "Peels",
+        "massage": "Facial massage",
+        "care": "Facial treatments",
+        "acne": "Acne care"
+      },
+      "hair_removal": {
+        "sugaring": "Sugaring",
+        "wax": "Waxing",
+        "laser": "Laser",
+        "electro": "Electrolysis",
+        "bikini": "Brazilian"
+      },
+      "massage": {
+        "classic": "Classic massage",
+        "relax": "Relaxing",
+        "sports": "Sports",
+        "lymphatic": "Lymphatic drainage",
+        "anticellulite": "Anti-cellulite",
+        "face": "Facial massage"
+      },
+      "permanent_makeup": {
+        "brows_powder": "Powder brows",
+        "brows_hair": "Hair-stroke brows",
+        "lips": "Lips",
+        "eyeliner": "Lash line & eyeliner",
+        "removal": "PMU removal"
+      },
+      "tattoo": {
+        "fine_line": "Fine line",
+        "minimalism": "Minimalism",
+        "blackwork": "Blackwork",
+        "realism": "Realism",
+        "graphic": "Graphic",
+        "traditional": "Old school",
+        "neo_traditional": "Neo-traditional",
+        "watercolor": "Watercolour",
+        "japanese": "Japanese",
+        "ornamental": "Ornamental",
+        "lettering": "Lettering",
+        "cover_up": "Cover-up"
+      },
+      "piercing": {
+        "ear": "Ears",
+        "face": "Face",
+        "body": "Body",
+        "jewelry": "Jewellery fitting",
+        "kids": "Kids’ ear piercing"
+      },
+      "pet_grooming": {
+        "dogs": "Dogs",
+        "cats": "Cats",
+        "hygienic": "Hygiene grooming",
+        "show": "Show grooming",
+        "trimming": "Hand-stripping"
+      }
+    }
   }
 }
