@@ -164,10 +164,23 @@ shared `Sheet` intercepts Android Back only while it is open and dismisses itsel
 
 Regular page Stacks and route-modal Stacks keep Expo Router's native header and provide
 `NavigationHeaderBackground` through `headerBackground`. The component renders only the visual
-`LinearGradient`; it does not wrap a screen or hide navigator options. Its start/end colors come
-from the active Unistyles semantic roles
-`colors.navigation.headerGradientStart|headerGradientEnd`. Header tint, status-bar contrast,
-shadow visibility, and transparency remain explicit in the owning `_layout.tsx`.
+`LinearGradient`; it does not wrap a screen or hide navigator options. The gradient is the screen's
+own surface (`bg.canvas` on pages, `bg.elevated` in sheets) at 94% opacity fading to the same color
+at alpha 0, so it never reads as a darker band. Header tint, status-bar contrast, shadow visibility,
+and transparency remain explicit in the owning `_layout.tsx`.
+
+### Surfaces and edge fades
+
+Every screen has one surface, declared once in its Stack options:
+`useStackScreenOptions(surface)` / `useSurfaceScreenOptions(surface)` set the screen's
+`contentStyle` background and the header fade from the same `theme.colors.bg[surface]` token.
+Route sheets spread `useSurfaceScreenOptions('elevated')`; the steps of a Stack inside a sheet use
+`useStackScreenOptions('elevated')`. A Stack whose screens can sit on a non-canvas surface passes
+`screenLayout={stackScreenLayout}`, which hands the screen's `contentStyle` background to its content
+through `SurfaceProvider`; the shared `Sheet` provides `bg.elevated` the same way. `Screen`,
+`ScreenScrollView`, `FormScreen` and `ScrollFade` read it with `useSurfaceColor()`, so content and
+fades match their container in both themes. Build any new fade with `fadeStops(color)` (same color,
+alpha → 0); never fade to `transparent` or to another surface's color.
 
 Route layouts import this component from its focused entry point
 `@/shared/ui/NavigationHeaderBackground`. Expo's web static route manifest evaluates layout modules

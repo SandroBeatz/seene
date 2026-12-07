@@ -1,6 +1,6 @@
 import { type NativeStackNavigationOptions, Stack } from 'expo-router';
 import { useUnistyles } from 'react-native-unistyles';
-import { useStackScreenOptions } from '@/shared/ui';
+import { stackScreenLayout, useStackScreenOptions } from '@/shared/ui';
 
 export const unstable_settings = { initialRouteName: 'index' };
 
@@ -12,7 +12,8 @@ export const unstable_settings = { initialRouteName: 'index' };
  */
 export default function PersonalTimeLayout() {
   const { theme } = useUnistyles();
-  const stackOptions = useStackScreenOptions();
+  // The steps sit inside a sheet: its background under the content and the bar's fade.
+  const stackOptions = useStackScreenOptions('elevated');
   const isIOS = process.env.EXPO_OS === 'ios';
 
   const sheet: NativeStackNavigationOptions = {
@@ -20,15 +21,16 @@ export default function PersonalTimeLayout() {
     headerShown: isIOS,
     sheetCornerRadius: theme.radius.showcase,
     sheetGrabberVisible: isIOS,
-    contentStyle: { backgroundColor: theme.colors.bg.elevated },
+    contentStyle: stackOptions.contentStyle,
+    headerBackground: stackOptions.headerBackground,
   };
 
   return (
     <Stack
+      screenLayout={stackScreenLayout}
       screenOptions={{
         ...stackOptions,
         headerShown: isIOS,
-        contentStyle: { backgroundColor: theme.colors.bg.elevated },
         // Typing the name changes the draft: the grid of the step below sits it out.
         freezeOnBlur: true,
       }}>

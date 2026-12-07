@@ -90,10 +90,6 @@ export const lightTheme = {
       onImageEdge: palette.translucent.whiteEdge,
       photoShade: palette.translucent.scrimDark,
     },
-    navigation: {
-      headerGradientStart: palette.translucent.whiteStrong,
-      headerGradientEnd: palette.translucent.whiteClear,
-    },
     interaction: {
       onSurfacePressed: palette.translucent.blackPressed,
       onSolidPressed: palette.translucent.whitePressed,
@@ -246,10 +242,6 @@ export const darkTheme = {
       onImageDim: palette.translucent.blackDim,
       onImageEdge: palette.translucent.whiteEdge,
       photoShade: palette.translucent.scrimDark,
-    },
-    navigation: {
-      headerGradientStart: palette.translucent.blackStrong,
-      headerGradientEnd: palette.translucent.blackClear,
     },
     interaction: {
       onSurfacePressed: palette.translucent.whitePressed,

@@ -16,6 +16,7 @@ import type { ReactNode } from 'react';
 import { View, type ScrollViewProps } from 'react-native';
 import { useSafeAreaInsets, type Edge } from 'react-native-safe-area-context';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
+import { useSurfaceColor } from '../Surface';
 import { KeyboardFormFooter, KeyboardFormRoot, KeyboardFormScroll } from '../KeyboardForm';
 
 export interface FormScreenProps extends Omit<
@@ -49,6 +50,8 @@ export function FormScreen({
 }: FormScreenProps) {
   const { theme } = useUnistyles();
   const insets = useSafeAreaInsets();
+  // Canvas on pages, the sheet's own background inside a sheet.
+  const background = useSurfaceColor();
 
   const topPad = edges.includes('top') ? insets.top + theme.layout.topGap : 0;
   const bottomPad = edges.includes('bottom')
@@ -58,8 +61,7 @@ export function FormScreen({
   const keyboardGap = theme.space[3];
 
   return (
-    <KeyboardFormRoot
-      style={[styles.root, { paddingTop: topPad, backgroundColor: theme.colors.bg.canvas }]}>
+    <KeyboardFormRoot style={[styles.root, { paddingTop: topPad, backgroundColor: background }]}>
       {/* In a form sheet, react-native-screens follows the first child at each level and
           stretches a ScrollView it finds that way over the whole sheet, leaving the end of
           the content under the footer. So the ScrollView is never first. */}
@@ -89,7 +91,7 @@ export function FormScreen({
           style={[
             styles.footer,
             footerDivider && styles.footerDivider,
-            { paddingBottom: bottomPad },
+            { paddingBottom: bottomPad, backgroundColor: background },
           ]}>
           {footer}
         </KeyboardFormFooter>
@@ -107,7 +109,6 @@ const styles = StyleSheet.create((theme) => ({
     gap: theme.space[2.5],
     paddingHorizontal: theme.layout.gutter,
     paddingTop: theme.space[3],
-    backgroundColor: theme.colors.bg.canvas,
   },
   footerDivider: { borderTopWidth: 1, borderTopColor: theme.colors.border.default },
 }));

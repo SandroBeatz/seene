@@ -68,7 +68,6 @@ Source of truth: the app boards of the "Seene: дизайн сайта" artboard
   `control.trackOff`, `control.knob`, `control.focusRing`,
   `overlay.scrim`, `overlay.scrimStrong`, `overlay.scrimLight`, `overlay.bar`, `overlay.onImageDim`,
   `overlay.onImageEdge`, `overlay.photoShade`,
-  `navigation.headerGradientStart`, `navigation.headerGradientEnd`,
   `accent.default`, `accent.pressed`, `accent.subtle`, `accent.onAccent`,
   `brand.default`, `brand.text`, `brand.strong`, `brand.subtle`, `brand.soft`,
   `feedback.success`, `feedback.warning`, `feedback.danger` (+ `dangerBorder`), `feedback.info`
@@ -224,8 +223,11 @@ Router routes. The complete decision table and examples are in
 [Navigation Architecture](./architecture/navigation.md).
 
 `NavigationHeaderBackground` is a visual primitive, not a navigation wrapper. Stack layouts pass it
-to `headerBackground`; the component reads only the active theme's semantic navigation gradient
-tokens. Header transparency, tint, status-bar style, gestures, and presentation stay visible in the
+to `headerBackground`; it fades the screen's surface (`surface` prop, `canvas` by default) into
+itself. Edge fades (`NavigationHeaderBackground`, `ScrollFade`, any new one) always start from the
+background of their own container — `bg.canvas` on pages, `bg.elevated` in route sheets and `Sheet`
+— and end at the same color with alpha 0 (`fadeStops`); see
+[Navigation Architecture](./architecture/navigation.md), "Surfaces and edge fades". Header transparency, tint, status-bar style, gestures, and presentation stay visible in the
 owning `_layout.tsx` or `Stack.Screen`.
 
 `_layout.tsx` files use the focused `@/shared/ui/NavigationHeaderBackground` entry point. This is a
