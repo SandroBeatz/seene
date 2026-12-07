@@ -29,6 +29,22 @@ Run lint and typecheck before declaring any task done.
 - Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
 - Docs: https://docs.expo.dev/router/introduction.md
 
+## Running on a device: how the JS bundle is found
+
+- **Release** (EAS `preview` / `production`, Xcode Release) embeds `main.jsbundle`
+  (`AppDelegate.bundleURL`, `#else` branch) and never needs Metro.
+- **Debug** loads JS from Metro. The app is a dev client (`expo-dev-client`, matching
+  `developmentClient: true` in `eas.json`): at launch it opens the last server it used or
+  shows the launcher with the servers on the network and "Enter URL manually".
+- `expo run:ios --device` also writes the Mac's current LAN IP into the app (`ip.txt`).
+  Without the dev client, a Debug build installed on one network (e.g. a phone hotspot,
+  `172.20.10.x`) failed with "No script URL provided" once the Mac moved to another Wi-Fi:
+  the baked IP no longer reached Metro (issue #117). With the dev client, pick the server
+  in the launcher instead of rebuilding.
+- Phone and Mac must be on the same network, and Metro's port must match the one the app
+  was built with (`--port`). A Metro of another project on 8081 is not ours: check
+  `lsof -iTCP:8081 -sTCP:LISTEN` before blaming the bundle.
+
 ## Building with EAS
 
 Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `npx eas-cli@latest <command>` from `apps/mobile`; substitute that for bare `eas` in docs examples.
