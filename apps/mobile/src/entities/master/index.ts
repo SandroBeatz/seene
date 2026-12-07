@@ -4,6 +4,16 @@ export { defaultTimeFormatForCountry, type TimeFormat } from './config/time-form
 export { masterPageLabel, masterPageUrl } from './config/page-url';
 export { addressLine } from './lib/address';
 export {
+  addOwnDirection,
+  catalogDirection,
+  directionLabel,
+  directionLabels,
+  directionsOf,
+  keepDirections,
+  parseDirection,
+  toggleDirection,
+} from './lib/directions';
+export {
   NOTIFICATION_DEFAULTS,
   readNotificationPrefs,
   type NotificationPrefs,

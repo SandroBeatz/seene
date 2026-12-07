@@ -1,19 +1,17 @@
 /**
- * Top of the menu (design "Таб · Меню"): avatar with a faint living fire around it
- * (`AvatarFlame`), name, professions and city, the "Профиль" button.
+ * Top of the menu (design "Таб · Меню"): avatar with a thin ring and a faint, still rose
+ * shadow, name, professions and city, the "Профиль" button.
  */
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
-import { StyleSheet, useUnistyles } from 'react-native-unistyles';
+import { StyleSheet } from 'react-native-unistyles';
 import type { MasterProfile } from '@/entities/master';
 import { Avatar, Icon, Skeleton, Text } from '@/shared/ui';
 import { joinProfessions, profileLine } from '../lib/profile-line';
-import { AvatarFlame } from './AvatarFlame';
 
 export function MenuProfileCard({ profile }: { profile: MasterProfile | null | undefined }) {
   const { t } = useTranslation();
-  const { theme } = useUnistyles();
 
   if (!profile) {
     return (
@@ -37,11 +35,8 @@ export function MenuProfileCard({ profile }: { profile: MasterProfile | null | u
 
   return (
     <View style={styles.root}>
-      <View>
-        <AvatarFlame size={theme.sizing.avatar.menu} />
-        <View style={styles.avatar}>
-          <Avatar name={name} imageUrl={profile.avatar_url} color="rose" size="menu" />
-        </View>
+      <View style={styles.avatar}>
+        <Avatar name={name} imageUrl={profile.avatar_url} color="rose" size="menu" />
       </View>
       <Text variant="stat" align="center" style={styles.name}>
         {name}
@@ -61,11 +56,12 @@ export function MenuProfileCard({ profile }: { profile: MasterProfile | null | u
 }
 
 const styles = StyleSheet.create((theme) => ({
-  // Room above for the fire around the avatar.
+  // Room above for the avatar's shadow.
   root: { alignItems: 'center', paddingTop: theme.space[7] },
   avatar: {
     borderRadius: theme.sizing.avatar.menu / 2,
-    boxShadow: `0px 0px 0px 4px ${theme.colors.bg.canvas}, 0px 0px 0px 5px ${theme.colors.brand.ring}`,
+    // Ring, then a soft brand shadow at ~14%: depth, not a halo.
+    boxShadow: `0px 0px 0px 4px ${theme.colors.bg.canvas}, 0px 0px 0px 5px ${theme.colors.brand.ring}, 0px 8px 24px ${theme.colors.brand.default}24`,
   },
   name: { marginTop: theme.space[5] },
   line: { marginTop: 3 },

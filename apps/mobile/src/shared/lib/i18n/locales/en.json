@@ -1565,16 +1565,16 @@
       "priceRange": "{{from}}–{{to}}",
       "onRequest": "Price on request",
       "priceTypeTitle": "Price",
-      "priceType_fixed": "Fixed price",
-      "priceType_from": "Starting price",
-      "priceType_range": "Price range",
+      "priceType_fixed": "Fixed",
+      "priceType_from": "From",
+      "priceType_range": "Range",
       "priceType_on_request": "On request",
       "priceTo": "To",
       "priceRangeInvalid": "The upper price must be higher than the lower one",
       "priceOnRequestHint": "Clients see “Price on request” instead of an amount",
       "durationType_exact": "Exact",
       "durationType_approximate": "Approximate",
-      "durationType_individual": "Set individually",
+      "durationType_individual": "Individual",
       "durationRange": "{{from}} – {{to}}",
       "durationIndividualLabel": "Individually",
       "durationMinTitle": "From",
@@ -1583,7 +1583,10 @@
       "durationHeldTitle": "Time in calendar",
       "durationIndividualHint": "How long a booking holds in your calendar. Clients see “Individually”.",
       "durationRangeInvalid": "“From” must be shorter than “To”",
-      "tags": "Characteristics"
+      "tags": "Characteristics",
+      "durationTypeRow": "Duration type",
+      "priceTypeRow": "Price type",
+      "priceFromPrefix": "from"
     },
     "hours": {
       "title": "Working hours",
@@ -1822,11 +1825,11 @@
       "visitsNone": "not enough for a visit"
     },
     "booking": {
-      "title": "Accepting bookings",
+      "title": "Online booking",
       "on": "On",
       "off": "Off",
-      "accept": "Accept bookings",
-      "acceptHint": "Clients book through your link",
+      "accept": "Online booking",
+      "acceptHint": "Clients can book through your page",
       "link": "Link: {{link}}",
       "rules": "Booking rules",
       "manual": "Confirm by hand",
@@ -2078,5 +2081,125 @@
     "placeholder": "For example, Fine Line",
     "confirm": "Add",
     "removeA11y": "Remove “{{tag}}”"
+  },
+  "directions": {
+    "title": "Directions",
+    "empty": "Not set",
+    "hint": "Pick what you work in. Clients see it on your profile.",
+    "add": "Your own",
+    "placeholder": "For example, Dotwork",
+    "limit": "Up to 30 directions",
+    "catalog": {
+      "lashes": {
+        "classic": "Classic",
+        "volume": "Volume",
+        "mega_volume": "Mega volume",
+        "lamination": "Lash lift",
+        "wet_effect": "Wet look",
+        "colored": "Coloured lashes"
+      },
+      "brows": {
+        "architecture": "Brow shaping",
+        "lamination": "Brow lamination",
+        "henna": "Henna brows",
+        "tinting": "Brow tint",
+        "waxing": "Brow waxing"
+      },
+      "manicure": {
+        "classic": "Classic manicure",
+        "hardware": "E-file manicure",
+        "gel_polish": "Gel polish",
+        "extensions": "Nail extensions",
+        "nail_art": "Nail art",
+        "japanese": "Japanese manicure"
+      },
+      "pedicure": {
+        "classic": "Classic pedicure",
+        "hardware": "E-file pedicure",
+        "medical": "Medical pedicure",
+        "gel_polish": "Gel polish",
+        "spa": "Spa pedicure"
+      },
+      "hair": {
+        "womens_cuts": "Women’s cuts",
+        "coloring": "Colouring",
+        "blonding": "Blonding",
+        "keratin": "Keratin & botox",
+        "styling": "Styling & updos",
+        "extensions": "Hair extensions",
+        "curly": "Curly hair"
+      },
+      "barbers": {
+        "cuts": "Men’s cuts",
+        "fade": "Fade",
+        "beard": "Beard",
+        "shave": "Shave",
+        "kids": "Kids’ cuts"
+      },
+      "makeup": {
+        "day": "Everyday makeup",
+        "evening": "Evening makeup",
+        "bridal": "Bridal",
+        "photo": "Photo & video",
+        "lessons": "Makeup lessons"
+      },
+      "skincare": {
+        "cleansing": "Facial cleansing",
+        "peels": "Peels",
+        "massage": "Facial massage",
+        "care": "Facial treatments",
+        "acne": "Acne care"
+      },
+      "hair_removal": {
+        "sugaring": "Sugaring",
+        "wax": "Waxing",
+        "laser": "Laser",
+        "electro": "Electrolysis",
+        "bikini": "Brazilian"
+      },
+      "massage": {
+        "classic": "Classic massage",
+        "relax": "Relaxing",
+        "sports": "Sports",
+        "lymphatic": "Lymphatic drainage",
+        "anticellulite": "Anti-cellulite",
+        "face": "Facial massage"
+      },
+      "permanent_makeup": {
+        "brows_powder": "Powder brows",
+        "brows_hair": "Hair-stroke brows",
+        "lips": "Lips",
+        "eyeliner": "Lash line & eyeliner",
+        "removal": "PMU removal"
+      },
+      "tattoo": {
+        "fine_line": "Fine line",
+        "minimalism": "Minimalism",
+        "blackwork": "Blackwork",
+        "realism": "Realism",
+        "graphic": "Graphic",
+        "traditional": "Old school",
+        "neo_traditional": "Neo-traditional",
+        "watercolor": "Watercolour",
+        "japanese": "Japanese",
+        "ornamental": "Ornamental",
+        "lettering": "Lettering",
+        "cover_up": "Cover-up"
+      },
+      "piercing": {
+        "ear": "Ears",
+        "face": "Face",
+        "body": "Body",
+        "jewelry": "Jewellery fitting",
+        "kids": "Kids’ ear piercing"
+      },
+      "pet_grooming": {
+        "dogs": "Dogs",
+        "cats": "Cats",
+        "hygienic": "Hygiene grooming",
+        "show": "Show grooming",
+        "trimming": "Hand-stripping"
+      }
+    }
   }
 }

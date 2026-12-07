@@ -68,7 +68,6 @@ Source of truth: the app boards of the "Seene: дизайн сайта" artboard
   `control.trackOff`, `control.knob`, `control.focusRing`,
   `overlay.scrim`, `overlay.scrimStrong`, `overlay.scrimLight`, `overlay.bar`, `overlay.onImageDim`,
   `overlay.onImageEdge`, `overlay.photoShade`,
-  `navigation.headerGradientStart`, `navigation.headerGradientEnd`,
   `accent.default`, `accent.pressed`, `accent.subtle`, `accent.onAccent`,
   `brand.default`, `brand.text`, `brand.strong`, `brand.subtle`, `brand.soft`,
   `feedback.success`, `feedback.warning`, `feedback.danger` (+ `dangerBorder`), `feedback.info`
@@ -198,12 +197,19 @@ Screen wrappers provide only the content environment. Expo Router owns navigatio
 `_layout.tsx` and route-level `Stack.Screen` own native headers, presentation, gestures,
 animations, and detents. Import wrappers from `@/shared/ui`.
 
-| Wrapper            | Responsibility                                                  | Main props                                                                |
-| ------------------ | --------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| `Screen`           | Static canvas with explicit safe-area edges                     | `padded`, `center`, `edges`, `style`, `contentStyle`                      |
-| `ScreenScrollView` | Scroll canvas with automatic native content insets              | `padded`, `contentContainerStyle`, normal `ScrollViewProps`               |
-| `FormScreen`       | Fixed header, keyboard-aware scroll, footer riding the keyboard | `header`, `footer`, `footerDivider`, `padded`, `edges`, scroll props      |
-| `FormSheetContent` | Cross-platform content header/actions inside native form sheets | `title`, `description`, `headerLeft`, `headerRight`, `footer`             |
+| Wrapper            | Responsibility                                                  | Main props                                                               |
+| ------------------ | --------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `Screen`           | Static canvas with explicit safe-area edges                     | `padded`, `center`, `edges`, `style`, `contentStyle`                     |
+| `ScreenScrollView` | Scroll canvas with automatic native content insets              | `padded`, `contentContainerStyle`, normal `ScrollViewProps`              |
+| `FormScreen`       | Fixed header, keyboard-aware scroll, footer riding the keyboard | `header`, `footer`, `footerDivider`, `padded`, `edges`, scroll props     |
+| `FormSheetContent` | Cross-platform content header/actions inside native form sheets | `title`, `description`, `headerLeft`, `headerRight`, `footer`            |
+| `KeyboardForm*`    | `FormScreen`'s keyboard parts for a form with its own layout    | `KeyboardFormRoot` > `KeyboardFormScroll` > `KeyboardFormFooter` `slack` |
+
+Forms never use `KeyboardAwareScrollView` / `KeyboardStickyView` directly inside a sheet with a
+detent below the top: the system lifts such a sheet with the keyboard, and those components move
+the footer and scroll the content by the whole keyboard height a second time (issue #115).
+`KeyboardForm` measures the form's real position in the window and moves only by the part of the
+keyboard that covers it.
 
 `PageLayout`, `ModalLayout`, and `ScreenHeader` were removed after the navigation audit. They mixed
 visual layout with Stack configuration, duplicated native headers, and made important route options
@@ -217,8 +223,11 @@ Router routes. The complete decision table and examples are in
 [Navigation Architecture](./architecture/navigation.md).
 
 `NavigationHeaderBackground` is a visual primitive, not a navigation wrapper. Stack layouts pass it
-to `headerBackground`; the component reads only the active theme's semantic navigation gradient
-tokens. Header transparency, tint, status-bar style, gestures, and presentation stay visible in the
+to `headerBackground`; it fades the screen's surface (`surface` prop, `canvas` by default) into
+itself. Edge fades (`NavigationHeaderBackground`, `ScrollFade`, any new one) always start from the
+background of their own container — `bg.canvas` on pages, `bg.elevated` in route sheets and `Sheet`
+— and end at the same color with alpha 0 (`fadeStops`); see
+[Navigation Architecture](./architecture/navigation.md), "Surfaces and edge fades". Header transparency, tint, status-bar style, gestures, and presentation stay visible in the
 owning `_layout.tsx` or `Stack.Screen`.
 
 `_layout.tsx` files use the focused `@/shared/ui/NavigationHeaderBackground` entry point. This is a

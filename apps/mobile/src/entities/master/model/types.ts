@@ -112,6 +112,7 @@ export type MasterProfile = Pick<
   | 'city'
   | 'country'
   | 'specializations'
+  | 'directions'
 >;
 
 /** What the master changes on the profile page. Photos go through `uploadMasterImage`. */
@@ -123,6 +124,7 @@ export type MasterProfilePatch = Partial<
     | 'username'
     | 'bio'
     | 'specializations'
+    | 'directions'
     | 'whatsapp'
     | 'telegram'
     | 'instagram'

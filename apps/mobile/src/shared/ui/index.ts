@@ -91,6 +91,7 @@ export { Badge, StatusPill, type BadgeProps, type BadgeTone, type StatusPillProp
 export { Chip, type ChipProps, type ChipShape } from './Chip';
 export { ChipRow } from './ChipRow';
 export { RadioCard, type RadioCardProps } from './RadioCard';
+export { InlineSelect, type InlineSelectProps, type SelectOption } from './InlineSelect';
 export { TagsField, type TagsFieldProps } from './TagsField';
 export { MonthGrid, type MonthGridProps } from './MonthGrid';
 export { AmountInput, type AmountInputProps } from './AmountInput';
@@ -114,8 +115,26 @@ export { Modal, type ModalProps } from './Modal';
 export { Screen, type ScreenProps } from './Screen';
 export { ScreenScrollView, type ScreenScrollViewProps } from './ScreenScrollView';
 export { FormScreen, type FormScreenProps } from './FormScreen';
+export {
+  KeyboardFormFooter,
+  KeyboardFormRoot,
+  KeyboardFormScroll,
+  type KeyboardFormFooterProps,
+  type KeyboardFormScrollProps,
+} from './KeyboardForm';
 export { FormSheetContent, type FormSheetContentProps } from './FormSheetContent';
-export { NavigationHeaderBackground } from './NavigationHeaderBackground';
+export {
+  NavigationHeaderBackground,
+  type NavigationHeaderBackgroundProps,
+} from './NavigationHeaderBackground';
+export {
+  SurfaceProvider,
+  fadeStops,
+  useSurfaceColor,
+  withAlpha,
+  type Surface,
+  type SurfaceProviderProps,
+} from './Surface';
 export { Footer, type FooterProps, type FooterBackground } from './Footer';
 export { ScrollFade, type ScrollFadeProps } from './ScrollFade';
 export {
@@ -127,4 +146,8 @@ export { useReducedMotion } from './hooks/useReducedMotion';
 export { useNow } from './hooks/useNow';
 export { useRefreshControl } from './hooks/useRefreshControl';
 export { useReduceTransparency } from './hooks/useReduceTransparency';
-export { useStackScreenOptions } from './hooks/useStackScreenOptions';
+export {
+  stackScreenLayout,
+  useStackScreenOptions,
+  useSurfaceScreenOptions,
+} from './hooks/useStackScreenOptions';

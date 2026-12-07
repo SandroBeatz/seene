@@ -1,7 +1,7 @@
 /**
  * Edge-fade scrim: the "content dissolves at the top and bottom" effect the layout
  * wrappers put over their scroll area (reference IMG_1014). It paints two gradient
- * bands — content fades into the theme background at each edge — whose strength is
+ * bands — content fades into its container's surface at each edge — whose strength is
  * driven by a `useScrollFade` result so the top band is absent when unscrolled and
  * the bottom band disappears at the end of the list.
  *
@@ -12,13 +12,17 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { View } from 'react-native';
 import Animated, { type SharedValue, useAnimatedStyle } from 'react-native-reanimated';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
+import { fadeStops, useSurfaceColor } from '../Surface';
 
 export interface ScrollFadeProps {
   /** Top-edge fade strength from `useScrollFade`. Static (always on) when omitted. */
   topFade?: SharedValue<number>;
   /** Bottom-edge fade strength from `useScrollFade`. Static (always on) when omitted. */
   bottomFade?: SharedValue<number>;
-  /** Color the content dissolves into. Pass a theme token. @default theme.colors.bg.canvas */
+  /**
+   * Color the content dissolves into. Leave it out: the fade then takes its container's
+   * surface (the page canvas, or the sheet's background inside a sheet).
+   */
   color?: string;
   /** Height of each fade band. @default theme.space[10] (40) */
   height?: number;
@@ -28,22 +32,6 @@ export interface ScrollFadeProps {
   bottomHeight?: number;
   /** Which edges to render. @default 'both' */
   edges?: 'top' | 'bottom' | 'both';
-}
-
-/** Same-color alpha stop — fading to literal `transparent` tints the edge black on iOS. */
-function withAlpha(color: string, alpha: number): string {
-  const match = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(color);
-  if (!match) return color;
-  let hex = match[1];
-  if (hex.length === 3)
-    hex = hex
-      .split('')
-      .map((c) => c + c)
-      .join('');
-  const r = parseInt(hex.slice(0, 2), 16);
-  const g = parseInt(hex.slice(2, 4), 16);
-  const b = parseInt(hex.slice(4, 6), 16);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
 export function ScrollFade({
@@ -56,8 +44,8 @@ export function ScrollFade({
   edges = 'both',
 }: ScrollFadeProps) {
   const { theme } = useUnistyles();
-  const solid = color ?? theme.colors.bg.canvas;
-  const clear = withAlpha(solid, 0);
+  const surfaceColor = useSurfaceColor();
+  const [solid, clear] = fadeStops(color ?? surfaceColor);
   const bandHeight = height ?? theme.space[10];
   const resolvedTopHeight = topHeight ?? bandHeight;
   const resolvedBottomHeight = bottomHeight ?? bandHeight;

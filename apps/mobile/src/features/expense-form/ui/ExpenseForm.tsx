@@ -13,7 +13,6 @@ import { router } from 'expo-router';
 import { DateTime } from 'luxon';
 import { useTranslation } from 'react-i18next';
 import { Keyboard, Pressable, ScrollView, TextInput, View } from 'react-native';
-import { KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import {
@@ -33,6 +32,9 @@ import {
   Button,
   Chip,
   Icon,
+  KeyboardFormFooter,
+  KeyboardFormRoot,
+  KeyboardFormScroll,
   MonthGrid,
   NumberPad,
   SheetChrome,
@@ -173,7 +175,7 @@ export function ExpenseForm({ expense, initialDay }: ExpenseFormProps) {
 
   return (
     // Kept as a real view: see CheckoutEditor (a direct ScrollView child gets pinned).
-    <View style={styles.root} collapsable={false}>
+    <KeyboardFormRoot style={styles.root}>
       <SheetChrome
         spacer
         title={t(expense ? 'expenses.editTitle' : 'expenses.newTitle')}
@@ -198,7 +200,7 @@ export function ExpenseForm({ expense, initialDay }: ExpenseFormProps) {
         }
       />
       {/* Not "automatic" insets: this scroll view returns to 0, which would sit under the bar. */}
-      <KeyboardAwareScrollView
+      <KeyboardFormScroll
         contentInsetAdjustmentBehavior="never"
         style={styles.scroll}
         contentContainerStyle={styles.content}
@@ -343,10 +345,10 @@ export function ExpenseForm({ expense, initialDay }: ExpenseFormProps) {
             )}
           </View>
         </View>
-      </KeyboardAwareScrollView>
+      </KeyboardFormScroll>
 
-      <KeyboardStickyView
-        offset={{ opened: insets.bottom - theme.space[3] }}
+      <KeyboardFormFooter
+        slack={insets.bottom - theme.space[3]}
         style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
         {typing ? null : (
           <NumberPad
@@ -362,8 +364,8 @@ export function ExpenseForm({ expense, initialDay }: ExpenseFormProps) {
           onPress={save}
           fullWidth
         />
-      </KeyboardStickyView>
-    </View>
+      </KeyboardFormFooter>
+    </KeyboardFormRoot>
   );
 }
 

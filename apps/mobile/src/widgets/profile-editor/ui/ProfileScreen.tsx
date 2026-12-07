@@ -12,6 +12,8 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import {
+  directionLabels,
+  keepDirections,
   addressLine,
   masterPageLabel,
   normalizeUsernameInput,
@@ -150,6 +152,10 @@ function ProfileForm({
   const specializations = (profile.specializations ?? [])
     .map((key) => t(`onboarding.specializations.${key}`))
     .join(', ');
+  const directions = directionLabels(
+    keepDirections(profile.directions ?? [], profile.specializations ?? []),
+    t,
+  ).join(', ');
   const add = t('menuHome.profile.add');
   const openContact = (field: 'whatsapp' | 'instagram' | 'telegram') =>
     router.push({ pathname: '/settings/contact', params: { field } });
@@ -213,6 +219,11 @@ function ProfileForm({
               <MenuRow
                 title={specializations}
                 onPress={() => router.push('/settings/specializations')}
+              />
+              <MenuRow
+                title={t('directions.title')}
+                value={directions || t('directions.empty')}
+                onPress={() => router.push('/settings/directions')}
               />
             </MenuGroup>
             <Text variant="caption" color="secondary" style={styles.hint}>

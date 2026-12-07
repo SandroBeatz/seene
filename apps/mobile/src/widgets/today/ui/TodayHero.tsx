@@ -13,6 +13,12 @@
  * its spokes fill in with the pull and it spins only once the refresh fires, like
  * UIRefreshControl (the pull itself: `useHeroPull`).
  * Everything runs on the UI thread.
+ *
+ * Theme colours are applied from the render (`useUnistyles`), not from the StyleSheet:
+ * the sheet sits under Reanimated views, and Unistyles 3.3's shadow-tree theme update
+ * is undone by the next React commit there, which left the hero in the previous theme
+ * until a restart. From the render they switch in one commit with the gradient. The
+ * StyleSheet keeps the layout only.
  */
 import { router } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
@@ -27,7 +33,7 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-import { StyleSheet, useUnistyles } from 'react-native-unistyles';
+import { StyleSheet, type UnistylesThemes, useUnistyles } from 'react-native-unistyles';
 import { isSupportedLocale, pluralCategory } from '@/shared/lib/i18n';
 import { Text, useReducedMotion } from '@/shared/ui';
 import type { DaySummary } from '../model/summary';
@@ -132,7 +138,13 @@ export interface HeroPullIndicatorProps {
  * The pull-to-refresh spinner for "Сегодня", in the content area under the hero
  * sheet: centred in the gap between the sheet and the pulled content.
  */
-export function HeroPullIndicator({ top, gap, scrollY, refreshing, spent }: HeroPullIndicatorProps) {
+export function HeroPullIndicator({
+  top,
+  gap,
+  scrollY,
+  refreshing,
+  spent,
+}: HeroPullIndicatorProps) {
   const { theme } = useUnistyles();
   const style = useAnimatedStyle(() => {
     const pull = Math.max(-scrollY.value, 0);
@@ -146,7 +158,7 @@ export function HeroPullIndicator({ top, gap, scrollY, refreshing, spent }: Hero
       {refreshing ? (
         <ActivityIndicator color={theme.colors.content.secondary} />
       ) : (
-        <PullSpokes scrollY={scrollY} spent={spent} />
+        <PullSpokes scrollY={scrollY} spent={spent} color={theme.colors.content.secondary} />
       )}
     </Animated.View>
   );
@@ -160,9 +172,11 @@ const SPOKES_FROM = 14;
 function PullSpokes({
   scrollY,
   spent,
+  color,
 }: {
   scrollY: SharedValue<number>;
   spent: SharedValue<boolean>;
+  color: string;
 }) {
   const fade = useAnimatedStyle(() => ({
     opacity: withTiming(spent.value ? 0 : 1, { duration: spent.value ? 180 : 0 }),
@@ -170,13 +184,21 @@ function PullSpokes({
   return (
     <Animated.View style={[styles.spokes, fade]}>
       {Array.from({ length: SPOKES }, (_, index) => (
-        <Spoke key={index} index={index} scrollY={scrollY} />
+        <Spoke key={index} index={index} scrollY={scrollY} color={color} />
       ))}
     </Animated.View>
   );
 }
 
-function Spoke({ index, scrollY }: { index: number; scrollY: SharedValue<number> }) {
+function Spoke({
+  index,
+  scrollY,
+  color,
+}: {
+  index: number;
+  scrollY: SharedValue<number>;
+  color: string;
+}) {
   const style = useAnimatedStyle(() => {
     const progress = (-scrollY.value - SPOKES_FROM) / (PULL_TRIGGER - SPOKES_FROM);
     return { opacity: progress * SPOKES > index ? 1 - index * 0.07 : 0 };
@@ -184,7 +206,7 @@ function Spoke({ index, scrollY }: { index: number; scrollY: SharedValue<number>
   return (
     <Animated.View
       style={[styles.spokeArm, { transform: [{ rotate: `${(index * 360) / SPOKES}deg` }] }, style]}>
-      <View style={styles.spoke} />
+      <View style={[styles.spoke, { backgroundColor: color }]} />
     </Animated.View>
   );
 }
@@ -196,6 +218,8 @@ function Summary({
   currency,
 }: Pick<TodayHeroProps, 'dateLabel' | 'summary' | 'formatNumber' | 'currency'>) {
   const { t, i18n } = useTranslation();
+  const { theme } = useUnistyles();
+  const look = heroLook(theme);
   const locale = isSupportedLocale(i18n.language) ? i18n.language : 'en';
   const count = summary?.count ?? 0;
   const visitsWord = t(`today.visits_${pluralCategory(count, locale)}`);
@@ -210,12 +234,12 @@ function Summary({
       accessibilityHint={t('today.summaryHint')}
       disabled={!summary}
       onPress={() => router.push('/analytics')}
-      style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
+      style={({ pressed }) => [styles.card, look.card, pressed && styles.pressed]}>
       <View style={styles.dateRow}>
-        <Text variant="footnoteStrong" accessibilityRole="header" style={styles.muted}>
+        <Text variant="footnoteStrong" accessibilityRole="header" style={look.muted}>
           {t('tabs.today')}
         </Text>
-        <Text variant="footnote" style={styles.muted}>
+        <Text variant="footnote" style={look.muted}>
           {dateLabel}
         </Text>
       </View>
@@ -234,23 +258,25 @@ function Summary({
               : undefined
           }>
           <View style={styles.line}>
-            <Text variant="figure" tabularNums numberOfLines={1} style={[styles.fg, styles.shrink]}>
+            <Text variant="figure" tabularNums numberOfLines={1} style={[look.fg, styles.shrink]}>
               {figure(summary?.earned)}{' '}
-              <Text variant="footnoteStrong" style={styles.fg}>
+              <Text variant="footnoteStrong" style={look.fg}>
                 {currency}
               </Text>
             </Text>
-            <Text variant="caption" tabularNums numberOfLines={1} style={styles.muted}>
+            <Text variant="caption" tabularNums numberOfLines={1} style={look.muted}>
               {t('today.ofPlanned', { amount: figure(summary?.planned) })}
             </Text>
           </View>
-          <View style={styles.track}>
-            <View style={[styles.fill, { width: `${(summary?.progress ?? 0) * 100}%` }]} />
+          <View style={[styles.track, look.track]}>
+            <View
+              style={[styles.fill, look.fill, { width: `${(summary?.progress ?? 0) * 100}%` }]}
+            />
           </View>
         </View>
 
         <View
-          style={styles.visits}
+          style={[styles.visits, look.visits]}
           accessible
           accessibilityLabel={
             summary
@@ -263,15 +289,15 @@ function Summary({
                 })
               : undefined
           }>
-          <Text variant="figure" tabularNums numberOfLines={1} style={styles.fg}>
+          <Text variant="figure" tabularNums numberOfLines={1} style={look.fg}>
             {summary ? count : '—'}{' '}
-            <Text variant="footnoteStrong" style={styles.fg}>
+            <Text variant="footnoteStrong" style={look.fg}>
               {visitsWord}
             </Text>
           </Text>
           <View style={styles.segments}>
             {segments.length === 0 ? (
-              <View style={[styles.segment, styles.ahead]} />
+              <View style={[styles.segment, look.ahead]} />
             ) : (
               segments.map((segment, index) => (
                 <View
@@ -279,9 +305,9 @@ function Summary({
                   key={index}
                   style={[
                     styles.segment,
-                    segment === 'done' && styles.done,
-                    segment === 'now' && styles.now,
-                    segment === 'ahead' && styles.ahead,
+                    segment === 'done' && look.done,
+                    segment === 'now' && look.now,
+                    segment === 'ahead' && look.ahead,
                   ]}
                 />
               ))
@@ -330,20 +356,9 @@ const styles = StyleSheet.create((theme) => ({
     width: 2.5,
     height: 6,
     borderRadius: 1.25,
-    backgroundColor: theme.colors.content.secondary,
   },
-  fg: { color: theme.colors.hero.fg },
-  muted: { color: theme.colors.hero.muted },
   pressed: { opacity: 0.7 },
-  // Light: a white glass card (padding only where it shows); dark: the bare sheet.
-  card: {
-    borderRadius: 18,
-    borderCurve: 'continuous',
-    backgroundColor: theme.colors.hero.card,
-    boxShadow: theme.colors.hero.cardShadow,
-    padding: theme.colors.hero.card === 'transparent' ? 0 : theme.space[3.5],
-    paddingHorizontal: theme.colors.hero.card === 'transparent' ? 0 : theme.space[4],
-  },
+  card: { borderRadius: 18, borderCurve: 'continuous' },
   dateRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
   figures: { flexDirection: 'row', gap: theme.space[3.5], marginTop: theme.space[2.5] },
   earned: { flex: 1.3, gap: theme.space[2], justifyContent: 'space-between' },
@@ -353,7 +368,6 @@ const styles = StyleSheet.create((theme) => ({
     justifyContent: 'space-between',
     paddingLeft: theme.space[3.5],
     borderLeftWidth: 1,
-    borderLeftColor: theme.colors.hero.divider,
   },
   line: {
     flexDirection: 'row',
@@ -366,12 +380,30 @@ const styles = StyleSheet.create((theme) => ({
     height: BAR,
     borderRadius: BAR / 2,
     overflow: 'hidden',
-    backgroundColor: theme.colors.hero.track,
   },
-  fill: { height: BAR, borderRadius: BAR / 2, backgroundColor: theme.colors.hero.fg },
+  fill: { height: BAR, borderRadius: BAR / 2 },
   segments: { flexDirection: 'row', gap: 3 },
   segment: { flex: 1, height: BAR, borderRadius: BAR / 2 },
-  done: { backgroundColor: theme.colors.hero.fg },
-  now: { backgroundColor: theme.colors.hero.now },
-  ahead: { backgroundColor: theme.colors.hero.ahead },
 }));
+
+/** The hero's theme colours as plain styles, applied from the render (see the top note). */
+function heroLook({ colors: { hero }, space }: UnistylesThemes[keyof UnistylesThemes]) {
+  // Light: a white glass card (padding only where it shows); dark: the bare sheet.
+  const bare = hero.card === 'transparent';
+  return {
+    fg: { color: hero.fg },
+    muted: { color: hero.muted },
+    card: {
+      backgroundColor: hero.card,
+      boxShadow: hero.cardShadow,
+      paddingVertical: bare ? 0 : space[3.5],
+      paddingHorizontal: bare ? 0 : space[4],
+    },
+    visits: { borderLeftColor: hero.divider },
+    track: { backgroundColor: hero.track },
+    fill: { backgroundColor: hero.fg },
+    done: { backgroundColor: hero.fg },
+    now: { backgroundColor: hero.now },
+    ahead: { backgroundColor: hero.ahead },
+  };
+}

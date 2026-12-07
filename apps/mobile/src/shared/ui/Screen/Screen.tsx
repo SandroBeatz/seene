@@ -5,7 +5,8 @@
 import type { ReactNode } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
-import { StyleSheet, useUnistyles } from 'react-native-unistyles';
+import { StyleSheet } from 'react-native-unistyles';
+import { useSurfaceColor } from '../Surface';
 
 export interface ScreenProps {
   children: ReactNode;
@@ -24,16 +25,15 @@ export function Screen({
   style,
   contentStyle,
 }: ScreenProps) {
+  // The container's surface (canvas on pages, the sheet's background in a sheet).
   // Subscribing to the theme here forces the screen to re-render on a theme
-  // change and paint an inline canvas color. Native tab screens are detached /
+  // change and paint an inline color. Native tab screens are detached /
   // frozen while inactive, so Unistyles' render-free native update can't reach
   // them; without this they keep the old theme's background until remounted.
-  const { theme } = useUnistyles();
+  const background = useSurfaceColor();
   styles.useVariants({ padded, center });
   return (
-    <SafeAreaView
-      style={[styles.safe, { backgroundColor: theme.colors.bg.canvas }, style]}
-      edges={edges}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: background }, style]} edges={edges}>
       <View style={[styles.content, contentStyle]}>{children}</View>
     </SafeAreaView>
   );

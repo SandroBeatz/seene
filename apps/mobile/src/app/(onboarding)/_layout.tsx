@@ -3,7 +3,7 @@ import { type NativeStackNavigationOptions, Stack, useRouter, useSegments } from
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { ONBOARDING_REVIEW_STEP, OnboardingHeader, useConfirmSignOut } from '@/features/onboarding';
-import { useStackScreenOptions } from '@/shared/ui';
+import { fadeStops, useStackScreenOptions } from '@/shared/ui';
 
 /** Which step each onboarding route belongs to (sheets keep their step's header). */
 const STEP_BY_ROUTE: Partial<Record<string, number>> = {
@@ -83,13 +83,20 @@ export default function OnboardingLayout() {
       </Stack>
       {step ? (
         // Floats over the steps; the fade lets scrolled content slip softly under it.
-        <View
-          style={[styles.header, { paddingTop: insets.top + theme.layout.topGap }]}>
-          <OnboardingHeader step={step} onBack={step === 1 ? confirmSignOut : () => router.back()} />
+        <View style={[styles.header, { paddingTop: insets.top + theme.layout.topGap }]}>
+          <OnboardingHeader
+            step={step}
+            onBack={step === 1 ? confirmSignOut : () => router.back()}
+          />
         </View>
       ) : null}
     </View>
   );
+}
+
+function headerFade(color: string): string {
+  const [solid, clear] = fadeStops(color);
+  return `linear-gradient(to bottom, ${solid} 0%, ${solid} 72%, ${clear} 100%)`;
 }
 
 const styles = StyleSheet.create((theme) => ({
@@ -102,7 +109,8 @@ const styles = StyleSheet.create((theme) => ({
     right: 0,
     paddingHorizontal: theme.layout.gutter,
     paddingBottom: theme.space[6],
-    // Solid canvas behind the header row, fading to clear over the bottom 24pt.
-    experimental_backgroundImage: `linear-gradient(to bottom, ${theme.colors.bg.canvas} 0%, ${theme.colors.bg.canvas} 72%, ${theme.colors.bg.canvas}00 100%)`,
+    // Solid canvas behind the header row, fading to the same color, clear, over the
+    // bottom 24pt (the steps sit on the canvas).
+    experimental_backgroundImage: headerFade(theme.colors.bg.canvas),
   },
 }));

@@ -1587,16 +1587,16 @@
       "priceRange": "{{from}}–{{to}}",
       "onRequest": "По договорённости",
       "priceTypeTitle": "Стоимость",
-      "priceType_fixed": "Фиксированная цена",
-      "priceType_from": "Цена от",
-      "priceType_range": "Диапазон цен",
+      "priceType_fixed": "Фиксированная",
+      "priceType_from": "От",
+      "priceType_range": "Диапазон",
       "priceType_on_request": "По договорённости",
       "priceTo": "До",
       "priceRangeInvalid": "Цена «до» должна быть больше цены «от»",
       "priceOnRequestHint": "Клиенты увидят «По договорённости» вместо суммы",
       "durationType_exact": "Точная",
       "durationType_approximate": "Примерная",
-      "durationType_individual": "Определяется индивидуально",
+      "durationType_individual": "Индивидуально",
       "durationRange": "{{from}} – {{to}}",
       "durationIndividualLabel": "Индивидуально",
       "durationMinTitle": "От",
@@ -1605,7 +1605,10 @@
       "durationHeldTitle": "Время в календаре",
       "durationIndividualHint": "Столько времени займёт запись в календаре. Клиенты увидят «Индивидуально».",
       "durationRangeInvalid": "«От» должно быть меньше «До»",
-      "tags": "Дополнительные характеристики"
+      "tags": "Дополнительные характеристики",
+      "durationTypeRow": "Тип длительности",
+      "priceTypeRow": "Тип цены",
+      "priceFromPrefix": "от"
     },
     "hours": {
       "title": "Рабочие часы",
@@ -1844,11 +1847,11 @@
       "visitsNone": "не хватит на визит"
     },
     "booking": {
-      "title": "Приём записей",
+      "title": "Онлайн-запись",
       "on": "Включён",
       "off": "Выключен",
-      "accept": "Принимать записи",
-      "acceptHint": "Клиенты записываются по ссылке",
+      "accept": "Онлайн-запись",
+      "acceptHint": "Клиенты смогут записываться через вашу страницу",
       "link": "Ссылка: {{link}}",
       "rules": "Правила записи",
       "manual": "Подтверждать вручную",
@@ -2106,5 +2109,125 @@
     "placeholder": "Например, Fine Line",
     "confirm": "Добавить",
     "removeA11y": "Убрать «{{tag}}»"
+  },
+  "directions": {
+    "title": "Направление",
+    "empty": "Не указано",
+    "hint": "Отметьте, в чём вы работаете. Клиенты увидят это в профиле.",
+    "add": "Своё направление",
+    "placeholder": "Например, Dotwork",
+    "limit": "Можно выбрать до 30 направлений",
+    "catalog": {
+      "lashes": {
+        "classic": "Классика",
+        "volume": "Объём",
+        "mega_volume": "Мегаобъём",
+        "lamination": "Ламинирование",
+        "wet_effect": "Мокрый эффект",
+        "colored": "Цветные ресницы"
+      },
+      "brows": {
+        "architecture": "Архитектура бровей",
+        "lamination": "Ламинирование",
+        "henna": "Окрашивание хной",
+        "tinting": "Окрашивание краской",
+        "waxing": "Коррекция воском"
+      },
+      "manicure": {
+        "classic": "Классический",
+        "hardware": "Аппаратный",
+        "gel_polish": "Гель-лак",
+        "extensions": "Наращивание",
+        "nail_art": "Дизайн ногтей",
+        "japanese": "Японский"
+      },
+      "pedicure": {
+        "classic": "Классический",
+        "hardware": "Аппаратный",
+        "medical": "Медицинский",
+        "gel_polish": "Гель-лак",
+        "spa": "SPA-педикюр"
+      },
+      "hair": {
+        "womens_cuts": "Женские стрижки",
+        "coloring": "Окрашивание",
+        "blonding": "Блонд",
+        "keratin": "Кератин и ботокс",
+        "styling": "Укладки и причёски",
+        "extensions": "Наращивание",
+        "curly": "Кудрявые волосы"
+      },
+      "barbers": {
+        "cuts": "Мужские стрижки",
+        "fade": "Фейд",
+        "beard": "Борода",
+        "shave": "Бритьё",
+        "kids": "Детские стрижки"
+      },
+      "makeup": {
+        "day": "Дневной макияж",
+        "evening": "Вечерний макияж",
+        "bridal": "Свадебный",
+        "photo": "Для съёмок",
+        "lessons": "Уроки макияжа"
+      },
+      "skincare": {
+        "cleansing": "Чистка лица",
+        "peels": "Пилинги",
+        "massage": "Массаж лица",
+        "care": "Уходовые процедуры",
+        "acne": "Работа с акне"
+      },
+      "hair_removal": {
+        "sugaring": "Шугаринг",
+        "wax": "Воск",
+        "laser": "Лазерная эпиляция",
+        "electro": "Электроэпиляция",
+        "bikini": "Глубокое бикини"
+      },
+      "massage": {
+        "classic": "Классический",
+        "relax": "Расслабляющий",
+        "sports": "Спортивный",
+        "lymphatic": "Лимфодренажный",
+        "anticellulite": "Антицеллюлитный",
+        "face": "Массаж лица"
+      },
+      "permanent_makeup": {
+        "brows_powder": "Пудровые брови",
+        "brows_hair": "Волосковые брови",
+        "lips": "Губы",
+        "eyeliner": "Межресничка и стрелки",
+        "removal": "Удаление перманента"
+      },
+      "tattoo": {
+        "fine_line": "Fine line",
+        "minimalism": "Минимализм",
+        "blackwork": "Blackwork",
+        "realism": "Реализм",
+        "graphic": "Графика",
+        "traditional": "Олд скул",
+        "neo_traditional": "Нео-традишнл",
+        "watercolor": "Акварель",
+        "japanese": "Японский стиль",
+        "ornamental": "Орнаментал",
+        "lettering": "Леттеринг",
+        "cover_up": "Перекрытие"
+      },
+      "piercing": {
+        "ear": "Уши",
+        "face": "Лицо",
+        "body": "Тело",
+        "jewelry": "Подбор украшений",
+        "kids": "Детский прокол ушей"
+      },
+      "pet_grooming": {
+        "dogs": "Собаки",
+        "cats": "Кошки",
+        "hygienic": "Гигиенический груминг",
+        "show": "Выставочный груминг",
+        "trimming": "Тримминг"
+      }
+    }
   }
 }
