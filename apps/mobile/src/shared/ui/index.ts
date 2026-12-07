@@ -91,6 +91,7 @@ export { Badge, StatusPill, type BadgeProps, type BadgeTone, type StatusPillProp
 export { Chip, type ChipProps, type ChipShape } from './Chip';
 export { ChipRow } from './ChipRow';
 export { RadioCard, type RadioCardProps } from './RadioCard';
+export { InlineSelect, type InlineSelectProps, type SelectOption } from './InlineSelect';
 export { TagsField, type TagsFieldProps } from './TagsField';
 export { MonthGrid, type MonthGridProps } from './MonthGrid';
 export { AmountInput, type AmountInputProps } from './AmountInput';

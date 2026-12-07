@@ -36,7 +36,7 @@ import {
   Icon,
   Input,
   ListItem,
-  RadioCard,
+  InlineSelect,
   SectionLabel,
   SheetChrome,
   Switch,
@@ -71,6 +71,8 @@ export function ServiceSheet({ onClose, onOpenSection, onOpenCategory }: Service
   const locale = isSupportedLocale(i18n.language) ? i18n.language : 'en';
   const { service, isNew, focus, patch, clear } = useServiceEditor();
   const currency = useOnboardingDraft((state) => state.currency);
+  // With online booking off, the per-service switch means nothing.
+  const onlineBooking = useOnboardingDraft((state) => state.onlineBooking);
   const specializations = useOnboardingDraft((state) => state.specializations);
   const saveService = useOnboardingDraft((state) => state.saveService);
   const toggleSpecialization = useOnboardingDraft((state) => state.toggleSpecialization);
@@ -199,22 +201,23 @@ export function ServiceSheet({ onClose, onOpenSection, onOpenCategory }: Service
         <View style={styles.field}>
           <SectionLabel
             label={t('onboarding.serviceSheet.duration')}
-            trailing={durationType === 'approximate' ? undefined : durationLabel}
-            trailingStrong
-          />
-          <RadioCard
-            options={DURATION_TYPES}
-            value={durationType}
-            label={(type) => t(`menuHome.servicesPage.durationType_${type}`)}
-            onChange={(type) =>
-              patch(
-                type === 'approximate' && service.durationMin == null
-                  ? { durationType: type, durationMin }
-                  : { durationType: type },
-              )
+            right={
+              <InlineSelect
+                label={t('menuHome.servicesPage.durationTypeRow')}
+                options={DURATION_TYPES.map((type) => ({
+                  value: type,
+                  label: t(`menuHome.servicesPage.durationType_${type}`),
+                }))}
+                value={durationType}
+                onChange={(type) =>
+                  patch(
+                    type === 'approximate' && service.durationMin == null
+                      ? { durationType: type, durationMin }
+                      : { durationType: type },
+                  )
+                }
+              />
             }
-            variant="outlined"
-            size="sm"
           />
           {durationType === 'approximate' ? (
             <>
@@ -276,14 +279,19 @@ export function ServiceSheet({ onClose, onOpenSection, onOpenCategory }: Service
         </View>
 
         <View style={styles.field}>
-          <SectionLabel label={t('onboarding.serviceSheet.price')} />
-          <RadioCard
-            options={PRICE_TYPES}
-            value={priceType}
-            label={(type) => t(`menuHome.servicesPage.priceType_${type}`)}
-            onChange={pickPriceType}
-            variant="outlined"
-            size="sm"
+          <SectionLabel
+            label={t('onboarding.serviceSheet.price')}
+            right={
+              <InlineSelect
+                label={t('menuHome.servicesPage.priceTypeRow')}
+                options={PRICE_TYPES.map((type) => ({
+                  value: type,
+                  label: t(`menuHome.servicesPage.priceType_${type}`),
+                }))}
+                value={priceType}
+                onChange={pickPriceType}
+              />
+            }
           />
           {priceType === 'on_request' ? (
             <Text variant="caption" color="secondary">
@@ -308,6 +316,9 @@ export function ServiceSheet({ onClose, onOpenSection, onOpenCategory }: Service
                   placeholder="0"
                   keyboardType="number-pad"
                   inputMode="numeric"
+                  prefix={
+                    priceType === 'from' ? t('menuHome.servicesPage.priceFromPrefix') : undefined
+                  }
                   suffix={currencyLabel}
                   inactive={free}
                   focusRing={focus === 'price' && !free}
@@ -359,6 +370,20 @@ export function ServiceSheet({ onClose, onOpenSection, onOpenCategory }: Service
         </View>
 
         <View style={styles.field}>
+          <SectionLabel
+            label={t('menuHome.servicesPage.tags')}
+            trailing={t('onboarding.serviceSheet.optional')}
+          />
+          <TagsField
+            tags={tags}
+            suggestions={tagSuggestions(service.specialization, tags)}
+            canAdd={tags.length < MAX_TAGS}
+            onAdd={(tag) => patch({ tags: addTag(tags, tag) })}
+            onRemove={(tag) => patch({ tags: tags.filter((item) => item !== tag) })}
+          />
+        </View>
+
+        <View style={styles.field}>
           <SectionLabel label={t('onboarding.serviceSheet.where')} />
           <GroupedCard variant="outlined">
             <ListItem
@@ -377,20 +402,6 @@ export function ServiceSheet({ onClose, onOpenSection, onOpenCategory }: Service
               onPress={onOpenCategory}
             />
           </GroupedCard>
-        </View>
-
-        <View style={styles.field}>
-          <SectionLabel
-            label={t('menuHome.servicesPage.tags')}
-            trailing={t('onboarding.serviceSheet.optional')}
-          />
-          <TagsField
-            tags={tags}
-            suggestions={tagSuggestions(service.specialization, tags)}
-            canAdd={tags.length < MAX_TAGS}
-            onAdd={(tag) => patch({ tags: addTag(tags, tag) })}
-            onRemove={(tag) => patch({ tags: tags.filter((item) => item !== tag) })}
-          />
         </View>
 
         <View style={styles.colorField}>
@@ -436,12 +447,14 @@ export function ServiceSheet({ onClose, onOpenSection, onOpenCategory }: Service
             value={service.active}
             onChange={(active) => patch({ active })}
           />
-          <SwitchRow
-            title={t('onboarding.serviceSheet.online')}
-            hint={t('onboarding.serviceSheet.onlineHint')}
-            value={service.online}
-            onChange={(online) => patch({ online })}
-          />
+          {onlineBooking ? (
+            <SwitchRow
+              title={t('onboarding.serviceSheet.online')}
+              hint={t('onboarding.serviceSheet.onlineHint')}
+              value={service.online}
+              onChange={(online) => patch({ online })}
+            />
+          ) : null}
         </GroupedCard>
       </FormScreen>
 
