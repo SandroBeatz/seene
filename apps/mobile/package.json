@@ -87,7 +87,9 @@
     "format": "prettier --write \"src/**/*.{ts,tsx}\"",
     "typecheck": "tsc --noEmit",
     "test": "jest",
-    "test:watch": "jest --watch"
+    "test:watch": "jest --watch",
+    "release:ios": "bundle exec fastlane ios beta",
+    "release:android": "bundle exec fastlane android beta"
   },
   "jest": {
     "preset": "jest-expo",

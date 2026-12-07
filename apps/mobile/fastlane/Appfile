@@ -1,0 +1,4 @@
+# Same identifier on both platforms (app.json: ios.bundleIdentifier, android.package).
+app_identifier("app.getseene.master")
+package_name("app.getseene.master")
+team_id("W942666J8B")
