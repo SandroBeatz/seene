@@ -6,7 +6,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
-import { Stack, useRouter } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider, useRouter, type Theme } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { UnistylesRuntime, useUnistyles } from 'react-native-unistyles';
@@ -38,6 +38,22 @@ function RootLayout() {
   const { theme } = useUnistyles();
   const router = useRouter();
   const canvas = theme.colors.bg.canvas;
+  // React Navigation's theme drives native chrome we don't style ourselves: every
+  // header's `userInterfaceStyle` (Liquid Glass bar buttons, scroll edge effect) and
+  // the native tab scenes' background. Without it they stay on the light default in
+  // the dark theme. Built from the Unistyles theme, so it flips in the same render.
+  const navigationTheme: Theme = {
+    dark: theme.name === 'dark',
+    colors: {
+      primary: theme.colors.accent.default,
+      background: canvas,
+      card: theme.colors.bg.elevated,
+      text: theme.colors.content.primary,
+      border: theme.colors.border.subtle,
+      notification: theme.colors.brand.default,
+    },
+    fonts: (theme.name === 'dark' ? DarkTheme : DefaultTheme).fonts,
+  };
 
   const init = useSessionStore((state) => state.init);
   const isInitialized = useSessionStore((state) => state.isInitialized);
@@ -89,44 +105,46 @@ function RootLayout() {
               dehydrateOptions: persistDehydrateOptions,
             }}>
             <BottomSheetModalProvider>
-              <ErrorBoundary>
-                <Stack
-                  screenOptions={{
-                    headerShown: false,
-                    statusBarStyle: theme.name === 'dark' ? 'light' : 'dark',
-                    contentStyle: { backgroundColor: canvas },
-                  }}>
-                  <Stack.Protected guard={canRestore}>
-                    <Stack.Screen name="session-restoring" />
-                  </Stack.Protected>
+              <ThemeProvider value={navigationTheme}>
+                <ErrorBoundary>
+                  <Stack
+                    screenOptions={{
+                      headerShown: false,
+                      statusBarStyle: theme.name === 'dark' ? 'light' : 'dark',
+                      contentStyle: { backgroundColor: canvas },
+                    }}>
+                    <Stack.Protected guard={canRestore}>
+                      <Stack.Screen name="session-restoring" />
+                    </Stack.Protected>
 
-                  <Stack.Protected guard={hasSessionError}>
-                    <Stack.Screen name="session-error" />
-                  </Stack.Protected>
+                    <Stack.Protected guard={hasSessionError}>
+                      <Stack.Screen name="session-error" />
+                    </Stack.Protected>
 
-                  <Stack.Protected guard={canUseAuth}>
-                    <Stack.Screen name="(auth)" />
-                  </Stack.Protected>
+                    <Stack.Protected guard={canUseAuth}>
+                      <Stack.Screen name="(auth)" />
+                    </Stack.Protected>
 
-                  <Stack.Protected guard={canUseDeactivated}>
-                    <Stack.Screen name="account-deactivated" />
-                  </Stack.Protected>
+                    <Stack.Protected guard={canUseDeactivated}>
+                      <Stack.Screen name="account-deactivated" />
+                    </Stack.Protected>
 
-                  <Stack.Protected guard={canUseOnboarding}>
-                    <Stack.Screen name="(onboarding)" />
-                  </Stack.Protected>
+                    <Stack.Protected guard={canUseOnboarding}>
+                      <Stack.Screen name="(onboarding)" />
+                    </Stack.Protected>
 
-                  <Stack.Protected guard={canUseApp}>
-                    <Stack.Screen name="(app)" />
-                  </Stack.Protected>
+                    <Stack.Protected guard={canUseApp}>
+                      <Stack.Screen name="(app)" />
+                    </Stack.Protected>
 
-                  <Stack.Protected guard={__DEV__ && canUseApp}>
-                    <Stack.Screen name="(dev)" />
-                  </Stack.Protected>
+                    <Stack.Protected guard={__DEV__ && canUseApp}>
+                      <Stack.Screen name="(dev)" />
+                    </Stack.Protected>
 
-                  <Stack.Screen name="+not-found" />
-                </Stack>
-              </ErrorBoundary>
+                    <Stack.Screen name="+not-found" />
+                  </Stack>
+                </ErrorBoundary>
+              </ThemeProvider>
             </BottomSheetModalProvider>
           </PersistQueryClientProvider>
         </KeyboardProvider>
