@@ -6,10 +6,10 @@
 import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet } from 'react-native-unistyles';
+import { serviceDurationLabel, servicePriceLabel } from '@/entities/service';
 import { formatAmount } from '@/shared/lib/formats';
 import { SelectionMark, Text } from '@/shared/ui';
-import { formatDurationLabel } from '../model/format';
-import type { DraftService } from '../model/services';
+import { hasPrice, type DraftService } from '../model/services';
 
 export interface ServiceRowProps {
   service: DraftService;
@@ -21,15 +21,39 @@ export interface ServiceRowProps {
   onAddPrice: () => void;
 }
 
-export function ServiceRow({ service, name, currency, onToggle, onEdit, onAddPrice }: ServiceRowProps) {
+export function ServiceRow({
+  service,
+  name,
+  currency,
+  onToggle,
+  onEdit,
+  onAddPrice,
+}: ServiceRowProps) {
   const { t, i18n } = useTranslation();
-  const { selected, price } = service;
-  const priceLabel =
-    price === null
-      ? null
-      : price === 0
-        ? t('onboarding.services.free')
-        : formatAmount(price, { currency, locale: i18n.language });
+  const { selected } = service;
+  const priced = hasPrice(service);
+  const priceType = service.priceType ?? 'fixed';
+  const priceLabel = !priced
+    ? null
+    : service.price === 0 && priceType === 'fixed'
+      ? t('onboarding.services.free')
+      : servicePriceLabel(
+          {
+            price: service.price ?? 0,
+            price_type: priceType,
+            price_max: service.priceMax ?? null,
+          },
+          (amount) => formatAmount(amount, { currency, locale: i18n.language }),
+          t,
+        );
+  const durationLabel = serviceDurationLabel(
+    {
+      duration: service.duration,
+      duration_type: service.durationType ?? 'exact',
+      duration_min: service.durationMin ?? null,
+    },
+    t,
+  );
 
   return (
     <Pressable
@@ -44,7 +68,7 @@ export function ServiceRow({ service, name, currency, onToggle, onEdit, onAddPri
       <View style={styles.body}>
         <Text variant="bodyStrong">{name}</Text>
         <Text variant="footnote" color="secondary">
-          {formatDurationLabel(service.duration, t)}
+          {durationLabel}
           {priceLabel ? ` · ${priceLabel}` : ''}
           {selected ? ' · ' : ''}
           {selected ? (
@@ -52,8 +76,8 @@ export function ServiceRow({ service, name, currency, onToggle, onEdit, onAddPri
               variant="footnoteStrong"
               color="brand"
               accessibilityRole="link"
-              onPress={price === null ? onAddPrice : onEdit}>
-              {price === null ? t('onboarding.services.addPrice') : t('onboarding.services.edit')}
+              onPress={priced ? onEdit : onAddPrice}>
+              {priced ? t('onboarding.services.edit') : t('onboarding.services.addPrice')}
             </Text>
           ) : null}
         </Text>

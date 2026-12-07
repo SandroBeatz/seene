@@ -53,7 +53,13 @@ export interface OnboardingServiceInput {
   /** Minutes, 5–1440. */
   duration: number;
   price?: number | null;
-  price_from?: boolean;
+  price_type?: 'fixed' | 'from' | 'range' | 'on_request';
+  /** The "to" amount of a range. */
+  price_max?: number | null;
+  duration_type?: 'exact' | 'approximate' | 'individual';
+  /** Lower bound of an approximate duration; `duration` is the upper one. */
+  duration_min?: number | null;
+  tags?: string[];
   description?: string | null;
   /** `#RRGGBB` calendar colour. */
   color: string;

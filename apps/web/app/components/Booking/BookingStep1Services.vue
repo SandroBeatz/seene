@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { MasterPageData, MasterService } from '#shared/types/master'
+import type { MasterPageData } from '#shared/types/master'
 
 const props = defineProps<{
   data: MasterPageData
@@ -9,10 +9,8 @@ defineEmits<{
   next: []
 }>()
 
-const { $ts } = useI18n()
 const bookingState = useBookingState(props.data.profile.username)
-const { formatPrice } = useMasterFormat(() => props.data.settings)
-const { formatDuration } = useMasterPageFormat(() => props.data.settings)
+const { priceLabel, durationLabel } = useServiceLabels(() => props.data.settings)
 const summary = useBookingSummary(() => props.data)
 
 const footerSummary = computed(() =>
@@ -34,11 +32,6 @@ function toggle(id: string) {
     ? ids.filter((item) => item !== id)
     : [...ids, id]
   bookingState.value.selectedSlot = null
-}
-
-function priceLabel(service: MasterService) {
-  const price = formatPrice(service.price)
-  return service.price_from ? $ts('booking.service.priceFrom', { price }) : price
 }
 </script>
 
@@ -72,7 +65,7 @@ function priceLabel(service: MasterService) {
         <BookingThumb :service="service" class="size-13 rounded-[12px] text-lg" />
         <span class="flex min-w-0 flex-1 flex-col gap-0.5">
           <span class="text-[15px] leading-snug font-semibold">{{ service.name }}</span>
-          <span class="text-[13px] text-muted">{{ formatDuration(service.duration) }}</span>
+          <span class="text-[13px] text-muted">{{ durationLabel(service) }}</span>
         </span>
         <span class="flex shrink-0 flex-col items-end gap-1.5">
           <span

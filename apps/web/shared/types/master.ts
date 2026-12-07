@@ -1,6 +1,7 @@
 import type { MasterPageTheme } from '../utils/masterTheme'
 import type { BookingLinkState } from '../utils/bookingLink'
 import type { WorkingHoursRange } from '../utils/masterPage'
+import type { ServiceDurationType, ServicePriceType } from '../utils/servicePricing'
 
 export interface MasterProfile {
   id: string
@@ -87,8 +88,14 @@ export interface MasterService {
   color: string
   sort_order: number
   photo_url: string | null
-  /** Show the price as "from <price>" */
-  price_from: boolean
+  /** fixed | from | range (price..price_max) | on_request (no amount shown) */
+  price_type: ServicePriceType
+  price_max: string | number | null
+  /** exact | approximate (duration_min..duration) | individual; duration is the time held */
+  duration_type: ServiceDurationType
+  duration_min: number | null
+  /** Labels shown under the service ("Fine Line") */
+  tags: string[]
   /** false: listed on the page but not bookable online */
   show_online: boolean
 }
@@ -150,7 +157,10 @@ export interface BookingLinkService {
   name: string
   duration: number
   price: string | number
-  price_from: boolean
+  price_type: ServicePriceType
+  price_max: string | number | null
+  duration_type: ServiceDurationType
+  duration_min: number | null
   photo_url: string | null
   color: string
 }

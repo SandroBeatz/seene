@@ -61,11 +61,16 @@
       "book": "Réserver",
       "bookAria": "Réserver : {name}",
       "priceFrom": "dès {price}",
-      "other": "Autres"
+      "other": "Autres",
+      "priceRange": "{from}–{to}",
+      "onRequest": "Prix sur demande",
+      "tags": "Caractéristiques"
     },
     "duration": {
       "hours": "{count} h",
-      "minutes": "{count} min"
+      "minutes": "{count} min",
+      "range": "{from} – {to}",
+      "individual": "Sur mesure"
     },
     "book": {
       "cta": "Réserver",
@@ -212,7 +217,6 @@
     },
     "addToCalendar": "Ajouter au calendrier",
     "service": {
-      "priceFrom": "à partir de {price}",
       "count": {
         "one": "{count} prestation",
         "few": "{count} prestations",

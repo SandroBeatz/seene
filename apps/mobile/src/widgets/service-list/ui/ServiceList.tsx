@@ -7,6 +7,8 @@ import Animated, { useAnimatedRef } from 'react-native-reanimated';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { useMasterProfileQuery, useMoneyContext } from '@/entities/master';
 import {
+  serviceDurationLabel,
+  servicePriceLabel,
   useReorderServicesMutation,
   useServicesQuery,
   type ServiceWithCategory,
@@ -14,7 +16,6 @@ import {
 import { useServiceCategoriesQuery } from '@/entities/service-category';
 import { useUserId } from '@/entities/session';
 import { errorMessageKey, normalizeError } from '@/shared/api/errors';
-import { formatDurationLabel } from '@/shared/lib/i18n';
 import {
   ChipRow,
   Chip,
@@ -201,13 +202,12 @@ function Direction({
 
   const priceLabel = useCallback(
     (service: ServiceWithCategory) => {
-      if (!service.price) {
+      if (!service.price && service.price_type !== 'on_request') {
         return service.show_online
           ? t('menuHome.servicesPage.free')
           : t('menuHome.servicesPage.addPrice');
       }
-      const price = money(service.price);
-      return service.price_from ? t('menuHome.servicesPage.priceFrom', { price }) : price;
+      return servicePriceLabel(service, money, t);
     },
     [money, t],
   );
@@ -220,7 +220,7 @@ function Direction({
             {service.name}
           </Text>
           <Text variant="caption" color="tertiary" tabularNums>
-            {formatDurationLabel(service.duration, t)}
+            {serviceDurationLabel(service, t)}
           </Text>
         </View>
         <Text variant="subheadStrong" tabularNums>

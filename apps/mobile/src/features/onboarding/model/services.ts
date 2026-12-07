@@ -3,17 +3,19 @@
  * starter templates of the picked professions plus the master's own — each with a
  * `selected` flag; only selected ones are written.
  */
-import { SERVICE_TEMPLATES, type ServiceTemplate } from '@/entities/service';
+import {
+  SERVICE_TEMPLATES,
+  type DurationType,
+  type PriceType,
+  type ServiceTemplate,
+} from '@/entities/service';
 import type { OnboardingServiceInput } from '@/entities/master';
 import {
   SERVICE_COLORS,
   SPECIALIZATION_COLORS,
   type ServiceColorKey,
 } from '@/shared/config/palettes';
-import {
-  SPECIALIZATION_KEYS,
-  type SpecializationKey,
-} from '@/shared/config/specializations';
+import { SPECIALIZATION_KEYS, type SpecializationKey } from '@/shared/config/specializations';
 import type { AppLocale } from '@/shared/lib/i18n';
 
 export interface DraftService {
@@ -29,8 +31,17 @@ export interface DraftService {
   description: string;
   /** Minutes. */
   duration: number;
-  /** null = no price yet ("Добавить цену"); 0 = free. */
+  /** null = no price yet ("Добавить цену"); 0 = free. The lower amount of a range. */
   price: number | null;
+  /** Missing in drafts saved before price types: fixed. */
+  priceType?: PriceType;
+  /** The "to" amount of a range. */
+  priceMax?: number | null;
+  /** Missing in older drafts: exact. `duration` is the time the calendar holds. */
+  durationType?: DurationType;
+  /** Lower bound of an approximate duration. */
+  durationMin?: number | null;
+  tags?: string[];
   /** Picked by hand; null = the section's colour (follows a section change). */
   color: ServiceColorKey | null;
   specialization: SpecializationKey;
@@ -130,11 +141,46 @@ export function groupByProfession(services: readonly DraftService[]): ServiceGro
   })).filter((group) => group.services.length > 0);
 }
 
+/** Priced enough to save: an amount, a full range, or "on request". */
+export function hasPrice(service: DraftService): boolean {
+  switch (service.priceType ?? 'fixed') {
+    case 'on_request':
+      return true;
+    case 'range':
+      return (
+        service.price !== null &&
+        service.priceMax !== null &&
+        service.priceMax !== undefined &&
+        service.priceMax > service.price
+      );
+    default:
+      return service.price !== null;
+  }
+}
+
+export function durationValid(service: DraftService): boolean {
+  if (service.duration <= 0) return false;
+  if (service.durationType !== 'approximate') return true;
+  return (
+    service.durationMin !== null &&
+    service.durationMin !== undefined &&
+    service.durationMin >= 5 &&
+    service.durationMin < service.duration
+  );
+}
+
 export function toServiceInput(service: DraftService, locale: AppLocale): OnboardingServiceInput {
+  const priceType = service.priceType ?? 'fixed';
+  const durationType = service.durationType ?? 'exact';
   return {
     name: serviceName(service, locale),
     duration: service.duration,
-    price: service.price,
+    duration_type: durationType,
+    duration_min: durationType === 'approximate' ? (service.durationMin ?? null) : null,
+    price: priceType === 'on_request' ? null : service.price,
+    price_type: priceType,
+    price_max: priceType === 'range' ? (service.priceMax ?? null) : null,
+    tags: service.tags ?? [],
     description: service.description.trim() || null,
     color: SERVICE_COLORS[serviceColorKey(service)],
     specialization: service.specialization,

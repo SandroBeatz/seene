@@ -1565,8 +1565,6 @@
       "duration": "Длительность",
       "durationCustom": "Своя",
       "price": "Цена",
-      "priceFromLabel": "Цена «от»",
-      "priceFromHint": "Если цена зависит от сложности",
       "showOnline": "Показывать в онлайн-записи",
       "bufferAfter": "Перерыв после",
       "bufferNone": "Нет",
@@ -1585,7 +1583,29 @@
       "pickerDone": "Готово",
       "hoursUnit": "ч",
       "minutesUnit": "мин",
-      "materials": "Материалы · необязательно"
+      "materials": "Материалы · необязательно",
+      "priceRange": "{{from}}–{{to}}",
+      "onRequest": "По договорённости",
+      "priceTypeTitle": "Стоимость",
+      "priceType_fixed": "Фиксированная цена",
+      "priceType_from": "Цена от",
+      "priceType_range": "Диапазон цен",
+      "priceType_on_request": "По договорённости",
+      "priceTo": "До",
+      "priceRangeInvalid": "Цена «до» должна быть больше цены «от»",
+      "priceOnRequestHint": "Клиенты увидят «По договорённости» вместо суммы",
+      "durationType_exact": "Точная",
+      "durationType_approximate": "Примерная",
+      "durationType_individual": "Определяется индивидуально",
+      "durationRange": "{{from}} – {{to}}",
+      "durationIndividualLabel": "Индивидуально",
+      "durationMinTitle": "От",
+      "durationMaxTitle": "До",
+      "durationApproxHint": "В календаре займёт верхнюю границу",
+      "durationHeldTitle": "Время в календаре",
+      "durationIndividualHint": "Столько времени займёт запись в календаре. Клиенты увидят «Индивидуально».",
+      "durationRangeInvalid": "«От» должно быть меньше «До»",
+      "tags": "Дополнительные характеристики"
     },
     "hours": {
       "title": "Рабочие часы",
@@ -2080,5 +2100,11 @@
     "event": "Другое время",
     "chooseTitle": "Перенести запись",
     "moveNow": "Перенести"
+  },
+  "tagsField": {
+    "add": "+ Добавить",
+    "placeholder": "Например, Fine Line",
+    "confirm": "Добавить",
+    "removeA11y": "Убрать «{{tag}}»"
   }
 }

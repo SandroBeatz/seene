@@ -18,6 +18,15 @@ import {
   useSetServiceProductsMutation,
 } from '@/entities/product';
 import {
+  asDurationType,
+  asPriceType,
+  DURATION_TYPES,
+  addTag,
+  MAX_TAGS,
+  PRICE_TYPES,
+  tagSuggestions,
+  type DurationType,
+  type PriceType,
   useArchiveServiceMutation,
   useCreateServiceMutation,
   useServicesQuery,
@@ -42,6 +51,8 @@ import {
   GroupedCard,
   Input,
   ListItem,
+  RadioCard,
+  TagsField,
   SheetChrome,
   Skeleton,
   Switch,
@@ -126,9 +137,21 @@ function ServiceForm({
   const [color, setColor] = useState(service?.color ?? directionColor(mine[0] ?? null));
   const [categoryId, setCategoryId] = useState<string | null>(service?.category_id ?? null);
   const [duration, setDuration] = useState(service?.duration ?? 60);
-  const [pickerOpen, setPickerOpen] = useState(false);
+  const [durationType, setDurationType] = useState<DurationType>(
+    asDurationType(service?.duration_type ?? 'exact'),
+  );
+  // Kept when switching away and back, so a slip of the finger loses nothing.
+  const [durationMin, setDurationMin] = useState(
+    service?.duration_min ?? Math.max(5, Math.floor((service?.duration ?? 60) / 2)),
+  );
+  // Which value the wheel edits: the held time, or the lower bound of an approximate one.
+  const [picker, setPicker] = useState<'duration' | 'min' | null>(null);
   const [price, setPrice] = useState(service?.price ? String(service.price) : '');
-  const [priceFrom, setPriceFrom] = useState(service?.price_from ?? false);
+  const [priceType, setPriceType] = useState<PriceType>(
+    asPriceType(service?.price_type ?? 'fixed'),
+  );
+  const [priceMax, setPriceMax] = useState(service?.price_max ? String(service.price_max) : '');
+  const [tags, setTags] = useState<string[]>(service?.tags ?? []);
   const [online, setOnline] = useState(service?.show_online ?? true);
   const [buffer, setBuffer] = useState(service?.buffer_after_minutes ?? 0);
   const [bufferOpen, setBufferOpen] = useState(false);
@@ -154,11 +177,24 @@ function ServiceForm({
   const createdId = useRef<string | null>(null);
 
   const failed = () => showFailedToast();
-  const parsedPrice = parsePrice(price);
+  const onRequest = priceType === 'on_request';
+  const parsedPrice = onRequest ? 0 : parsePrice(price);
+  const parsedPriceMax = priceType === 'range' ? parsePrice(priceMax) : null;
+  const rangeInvalid =
+    priceType === 'range' &&
+    parsedPrice !== null &&
+    parsedPriceMax !== null &&
+    priceMax.trim() !== '' &&
+    parsedPriceMax <= parsedPrice;
+  const priceValid =
+    parsedPrice !== null &&
+    (priceType !== 'range' || (parsedPriceMax !== null && priceMax.trim() !== '' && !rangeInvalid));
+  const durationInvalid = durationType === 'approximate' && durationMin >= duration;
   const canSave =
     name.trim().length > 0 &&
-    parsedPrice !== null &&
+    priceValid &&
     duration > 0 &&
+    !durationInvalid &&
     (!savedLinks || linksValid(links));
   const saving = create.isPending || update.isPending || saveLinks.isPending;
   const custom = !PRESETS.includes(duration);
@@ -203,8 +239,12 @@ function ServiceForm({
       specialization,
       category_id: categoryId,
       duration,
-      price: parsedPrice,
-      price_from: priceFrom,
+      duration_type: durationType,
+      duration_min: durationType === 'approximate' ? durationMin : null,
+      price: parsedPrice ?? 0,
+      price_type: priceType,
+      price_max: priceType === 'range' ? parsedPriceMax : null,
+      tags,
       show_online: online,
       buffer_after_minutes: buffer,
       description: description.trim() || null,
@@ -230,7 +270,9 @@ function ServiceForm({
           ? { title: t('toasts.serviceSaved'), summary: dto.name }
           : {
               title: t('toasts.serviceAdded'),
-              summary: `${dto.name} · ${money.money(parsedPrice ?? 0)}`,
+              summary: onRequest
+                ? `${dto.name} · ${t('menuHome.servicesPage.onRequest')}`
+                : `${dto.name} · ${money.money(parsedPrice ?? 0)}`,
             },
       );
       router.back();
@@ -367,56 +409,120 @@ function ServiceForm({
         ) : null}
 
         <FieldLabel text={t('menuHome.servicesPage.duration')} />
-        <ChipRow>
-          {DURATION_PRESETS.map((minutes) => (
-            <Chip
-              key={minutes}
-              size="filter"
-              shape="pill"
-              label={formatDurationLabel(minutes, t)}
-              selected={duration === minutes}
-              onPress={() => setDuration(minutes)}
+        <RadioCard
+          options={DURATION_TYPES}
+          value={durationType}
+          label={(type) => t(`menuHome.servicesPage.durationType_${type}`)}
+          onChange={setDurationType}
+        />
+        {durationType === 'approximate' ? (
+          <View style={styles.after}>
+            <GroupedCard variant="menu">
+              <ListItem
+                size="menu"
+                inset={false}
+                title={t('menuHome.servicesPage.durationMinTitle')}
+                trailingText={formatDurationLabel(durationMin, t)}
+                onPress={() => setPicker('min')}
+              />
+              <ListItem
+                size="menu"
+                inset={false}
+                title={t('menuHome.servicesPage.durationMaxTitle')}
+                trailingText={formatDurationLabel(duration, t)}
+                onPress={() => setPicker('duration')}
+              />
+            </GroupedCard>
+            <Hint
+              text={
+                durationInvalid
+                  ? t('menuHome.servicesPage.durationRangeInvalid')
+                  : t('menuHome.servicesPage.durationApproxHint')
+              }
+              error={durationInvalid}
             />
-          ))}
-          <Chip
-            size="filter"
-            shape="pill"
-            label={
-              custom ? formatDurationLabel(duration, t) : t('menuHome.servicesPage.durationCustom')
-            }
-            selected={custom}
-            onPress={() => setPickerOpen(true)}
-          />
-        </ChipRow>
+          </View>
+        ) : (
+          <View style={styles.after}>
+            {durationType === 'individual' ? (
+              <FieldLabel text={t('menuHome.servicesPage.durationHeldTitle')} tight />
+            ) : null}
+            <ChipRow>
+              {DURATION_PRESETS.map((minutes) => (
+                <Chip
+                  key={minutes}
+                  size="filter"
+                  shape="pill"
+                  label={formatDurationLabel(minutes, t)}
+                  selected={duration === minutes}
+                  onPress={() => setDuration(minutes)}
+                />
+              ))}
+              <Chip
+                size="filter"
+                shape="pill"
+                label={
+                  custom
+                    ? formatDurationLabel(duration, t)
+                    : t('menuHome.servicesPage.durationCustom')
+                }
+                selected={custom}
+                onPress={() => setPicker('duration')}
+              />
+            </ChipRow>
+            {durationType === 'individual' ? (
+              <Hint text={t('menuHome.servicesPage.durationIndividualHint')} />
+            ) : null}
+          </View>
+        )}
 
-        <View style={styles.price}>
-          <Input
-            variant="filled"
-            label={t('menuHome.servicesPage.price')}
-            placeholder="0"
-            value={price}
-            onChangeText={setPrice}
-            keyboardType="decimal-pad"
-            inputMode="decimal"
-            suffix={money.currencyLabel}
-          />
-        </View>
+        <FieldLabel text={t('menuHome.servicesPage.priceTypeTitle')} />
+        <RadioCard
+          options={PRICE_TYPES}
+          value={priceType}
+          label={(type) => t(`menuHome.servicesPage.priceType_${type}`)}
+          onChange={setPriceType}
+        />
+        {onRequest ? (
+          <Hint text={t('menuHome.servicesPage.priceOnRequestHint')} />
+        ) : (
+          <View style={[styles.after, styles.priceRow]}>
+            <View style={styles.priceField}>
+              <Input
+                variant="filled"
+                label={
+                  priceType === 'range'
+                    ? t('menuHome.servicesPage.durationMinTitle')
+                    : t('menuHome.servicesPage.price')
+                }
+                placeholder="0"
+                value={price}
+                onChangeText={setPrice}
+                keyboardType="decimal-pad"
+                inputMode="decimal"
+                suffix={money.currencyLabel}
+              />
+            </View>
+            {priceType === 'range' ? (
+              <View style={styles.priceField}>
+                <Input
+                  variant="filled"
+                  label={t('menuHome.servicesPage.priceTo')}
+                  placeholder="0"
+                  value={priceMax}
+                  onChangeText={setPriceMax}
+                  keyboardType="decimal-pad"
+                  inputMode="decimal"
+                  suffix={money.currencyLabel}
+                />
+              </View>
+            ) : null}
+          </View>
+        )}
+        {rangeInvalid ? <Hint text={t('menuHome.servicesPage.priceRangeInvalid')} error /> : null}
 
         <View style={styles.card}>
           <GroupedCard variant="menu">
-            <ListItem
-              size="menu"
-              inset={false}
-              title={t('menuHome.servicesPage.priceFromLabel')}
-              subtitle={t('menuHome.servicesPage.priceFromHint')}
-              right={
-                <Switch
-                  value={priceFrom}
-                  onValueChange={setPriceFrom}
-                  accessibilityLabel={t('menuHome.servicesPage.priceFromLabel')}
-                />
-              }
-            />
             <ListItem
               size="menu"
               inset={false}
@@ -469,6 +575,15 @@ function ServiceForm({
           />
         </View>
 
+        <FieldLabel text={t('menuHome.servicesPage.tags')} />
+        <TagsField
+          tags={tags}
+          suggestions={tagSuggestions(specialization, tags)}
+          canAdd={tags.length < MAX_TAGS}
+          onAdd={(tag) => setTags(addTag(tags, tag))}
+          onRemove={(tag) => setTags(tags.filter((item) => item !== tag))}
+        />
+
         <FieldLabel text={t('menuHome.servicesPage.materials')} />
         <GroupedCard variant="menu">
           <ListItem
@@ -486,12 +601,13 @@ function ServiceForm({
       </FormScreen>
 
       <DurationPicker
-        visible={pickerOpen}
-        value={duration}
-        onCancel={() => setPickerOpen(false)}
+        visible={picker !== null}
+        value={picker === 'min' ? durationMin : duration}
+        onCancel={() => setPicker(null)}
         onConfirm={(minutes) => {
-          setDuration(minutes);
-          setPickerOpen(false);
+          if (picker === 'min') setDurationMin(minutes);
+          else setDuration(minutes);
+          setPicker(null);
         }}
         title={t('menuHome.servicesPage.pickerTitle')}
         cancelLabel={t('menuHome.servicesPage.pickerCancel')}
@@ -503,9 +619,20 @@ function ServiceForm({
   );
 }
 
-function FieldLabel({ text }: { text: string }) {
+function FieldLabel({ text, tight = false }: { text: string; tight?: boolean }) {
   return (
-    <Text variant="captionMedium" color="secondary" style={styles.fieldLabel}>
+    <Text
+      variant="captionMedium"
+      color="secondary"
+      style={[styles.fieldLabel, tight && styles.fieldLabelTight]}>
+      {text}
+    </Text>
+  );
+}
+
+function Hint({ text, error = false }: { text: string; error?: boolean }) {
+  return (
+    <Text variant="footnote" color={error ? 'danger' : 'tertiary'} style={styles.hint}>
       {text}
     </Text>
   );
@@ -526,7 +653,11 @@ const styles = StyleSheet.create((theme) => ({
     gap: theme.space[2],
   },
   newCategoryInput: { flex: 1, minWidth: 0 },
-  price: { marginTop: theme.space[4.5] },
+  fieldLabelTight: { marginTop: 0 },
+  after: { marginTop: theme.space[2] },
+  hint: { marginTop: theme.space[2], marginHorizontal: theme.space[1] },
+  priceRow: { flexDirection: 'row', gap: theme.space[2] },
+  priceField: { flex: 1, minWidth: 0 },
   card: { marginTop: theme.space[3.5] },
   bufferRow: { marginTop: theme.space[2] },
   description: { marginTop: theme.space[3.5] },
