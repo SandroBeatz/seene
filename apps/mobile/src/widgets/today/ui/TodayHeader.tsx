@@ -8,7 +8,7 @@
 import { router, Stack } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
-import { StyleSheet } from 'react-native-unistyles';
+import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { useUnreadNotificationsCount } from '@/entities/notification';
 import { useUserId } from '@/entities/session';
 import { Avatar, Text } from '@/shared/ui';
@@ -23,6 +23,13 @@ export interface TodayHeaderProps {
 
 export function TodayHeader({ firstName, lastName, avatarUrl, greeting }: TodayHeaderProps) {
   const { t } = useTranslation();
+  // Colours come from the render, not the StyleSheet: this view lives in a native header
+  // subview that React re-attaches when the header re-renders on a theme switch, and
+  // Unistyles 3.3's shadow-tree update doesn't survive that (it came back in the
+  // previous theme until a restart). React-owned colours switch with the hero sheet.
+  const { theme } = useUnistyles();
+  const fg = { color: theme.colors.hero.fg };
+  const muted = { color: theme.colors.hero.muted };
   const unread = useUnreadNotificationsCount(useUserId() ?? '');
   return (
     <>
@@ -35,10 +42,10 @@ export function TodayHeader({ firstName, lastName, avatarUrl, greeting }: TodayH
             style={styles.row}>
             <Avatar name={`${firstName} ${lastName}`} imageUrl={avatarUrl} size="md" tone="brand" />
             <View style={styles.names}>
-              <Text variant="footnote" numberOfLines={1} style={styles.muted}>
+              <Text variant="footnote" numberOfLines={1} style={muted}>
                 {t(`today.greeting.${greeting}`)}
               </Text>
-              <Text variant="calloutStrong" numberOfLines={1} style={styles.fg}>
+              <Text variant="calloutStrong" numberOfLines={1} style={fg}>
                 {firstName}
               </Text>
             </View>
@@ -65,6 +72,4 @@ export function TodayHeader({ firstName, lastName, avatarUrl, greeting }: TodayH
 const styles = StyleSheet.create((theme) => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: theme.space[3] },
   names: { maxWidth: 200, gap: 1 },
-  fg: { color: theme.colors.hero.fg },
-  muted: { color: theme.colors.hero.muted },
 }));

@@ -31,9 +31,11 @@ export function applyThemeMode(mode: ThemeMode): void {
 
 export const useThemeStore = create<ThemeState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       mode: 'auto',
       setMode: (mode) => {
+        // Re-picking the current mode would re-commit every themed view for nothing.
+        if (mode === get().mode) return;
         applyThemeMode(mode);
         set({ mode });
       },
