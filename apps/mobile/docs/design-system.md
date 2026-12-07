@@ -198,12 +198,19 @@ Screen wrappers provide only the content environment. Expo Router owns navigatio
 `_layout.tsx` and route-level `Stack.Screen` own native headers, presentation, gestures,
 animations, and detents. Import wrappers from `@/shared/ui`.
 
-| Wrapper            | Responsibility                                                  | Main props                                                                |
-| ------------------ | --------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| `Screen`           | Static canvas with explicit safe-area edges                     | `padded`, `center`, `edges`, `style`, `contentStyle`                      |
-| `ScreenScrollView` | Scroll canvas with automatic native content insets              | `padded`, `contentContainerStyle`, normal `ScrollViewProps`               |
-| `FormScreen`       | Fixed header, keyboard-aware scroll, footer riding the keyboard | `header`, `footer`, `footerDivider`, `padded`, `edges`, scroll props      |
-| `FormSheetContent` | Cross-platform content header/actions inside native form sheets | `title`, `description`, `headerLeft`, `headerRight`, `footer`             |
+| Wrapper            | Responsibility                                                  | Main props                                                               |
+| ------------------ | --------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `Screen`           | Static canvas with explicit safe-area edges                     | `padded`, `center`, `edges`, `style`, `contentStyle`                     |
+| `ScreenScrollView` | Scroll canvas with automatic native content insets              | `padded`, `contentContainerStyle`, normal `ScrollViewProps`              |
+| `FormScreen`       | Fixed header, keyboard-aware scroll, footer riding the keyboard | `header`, `footer`, `footerDivider`, `padded`, `edges`, scroll props     |
+| `FormSheetContent` | Cross-platform content header/actions inside native form sheets | `title`, `description`, `headerLeft`, `headerRight`, `footer`            |
+| `KeyboardForm*`    | `FormScreen`'s keyboard parts for a form with its own layout    | `KeyboardFormRoot` > `KeyboardFormScroll` > `KeyboardFormFooter` `slack` |
+
+Forms never use `KeyboardAwareScrollView` / `KeyboardStickyView` directly inside a sheet with a
+detent below the top: the system lifts such a sheet with the keyboard, and those components move
+the footer and scroll the content by the whole keyboard height a second time (issue #115).
+`KeyboardForm` measures the form's real position in the window and moves only by the part of the
+keyboard that covers it.
 
 `PageLayout`, `ModalLayout`, and `ScreenHeader` were removed after the navigation audit. They mixed
 visual layout with Stack configuration, duplicated native headers, and made important route options
