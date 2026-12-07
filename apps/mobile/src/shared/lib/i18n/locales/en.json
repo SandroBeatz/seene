@@ -1822,11 +1822,11 @@
       "visitsNone": "not enough for a visit"
     },
     "booking": {
-      "title": "Accepting bookings",
+      "title": "Online booking",
       "on": "On",
       "off": "Off",
-      "accept": "Accept bookings",
-      "acceptHint": "Clients book through your link",
+      "accept": "Online booking",
+      "acceptHint": "Clients can book through your page",
       "link": "Link: {{link}}",
       "rules": "Booking rules",
       "manual": "Confirm by hand",
