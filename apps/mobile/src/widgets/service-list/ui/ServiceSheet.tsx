@@ -3,11 +3,11 @@
  * service. A new category is typed right here, so the unsaved form stays on screen.
  */
 import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
-import { useMasterProfileQuery, useMoneyContext } from '@/entities/master';
+import { useMasterProfileQuery, useMasterSettingsQuery, useMoneyContext } from '@/entities/master';
 import {
   linkedSummary,
   linksOfService,
@@ -51,7 +51,7 @@ import {
   GroupedCard,
   Input,
   ListItem,
-  RadioCard,
+  InlineSelect,
   TagsField,
   SheetChrome,
   Skeleton,
@@ -129,6 +129,9 @@ function ServiceForm({
   const createCategory = useCreateServiceCategoryMutation(userId);
   const products = useProductsQuery(userId);
   const saveLinks = useSetServiceProductsMutation(userId);
+  // With online booking off for the whole page, the per-service switch means nothing.
+  const settings = useMasterSettingsQuery(userId);
+  const bookingOn = settings.data?.online_booking_enabled ?? true;
 
   const [name, setName] = useState(service?.name ?? '');
   const [specialization, setSpecialization] = useState<string | null>(
@@ -344,76 +347,19 @@ function ServiceForm({
           autoFocus={!service}
         />
 
-        <FieldLabel text={t('menuHome.servicesPage.direction')} />
-        <ChipRow>
-          {directions.map((key) => (
-            <Chip
-              key={key}
-              size="filter"
-              shape="pill"
-              label={t(`onboarding.specializations.${key}`)}
-              selected={specialization === key}
-              onPress={() => pickDirection(key)}
+        <FieldLabel
+          text={t('menuHome.servicesPage.duration')}
+          right={
+            <InlineSelect
+              label={t('menuHome.servicesPage.durationTypeRow')}
+              options={DURATION_TYPES.map((type) => ({
+                value: type,
+                label: t(`menuHome.servicesPage.durationType_${type}`),
+              }))}
+              value={durationType}
+              onChange={setDurationType}
             />
-          ))}
-          <Chip
-            size="filter"
-            shape="pill"
-            label={t('menuHome.servicesPage.newDirection')}
-            onPress={() => router.push('/settings/specializations')}
-          />
-        </ChipRow>
-
-        <FieldLabel text={t('menuHome.servicesPage.category')} />
-        <ChipRow>
-          {offered.map((category) => (
-            <Chip
-              key={category.id}
-              size="filter"
-              shape="pill"
-              label={category.name}
-              selected={categoryId === category.id}
-              // A second tap takes the category off: it is optional.
-              onPress={() => setCategoryId(categoryId === category.id ? null : category.id)}
-            />
-          ))}
-          <Chip
-            size="filter"
-            shape="pill"
-            label={t('menuHome.servicesPage.newCategory')}
-            active={categoryOpen}
-            onPress={() => setCategoryOpen(!categoryOpen)}
-          />
-        </ChipRow>
-        {categoryOpen ? (
-          <View style={styles.newCategory}>
-            <View style={styles.newCategoryInput}>
-              <Input
-                variant="filled"
-                accessibilityLabel={t('menuHome.servicesPage.categoryPlaceholder')}
-                placeholder={t('menuHome.servicesPage.categoryPlaceholder')}
-                value={categoryName}
-                onChangeText={setCategoryName}
-                autoCapitalize="sentences"
-                autoFocus
-                onSubmitEditing={addCategory}
-              />
-            </View>
-            <Button
-              label={t('menuHome.servicesPage.categoryAdd')}
-              disabled={!categoryName.trim()}
-              loading={createCategory.isPending}
-              onPress={addCategory}
-            />
-          </View>
-        ) : null}
-
-        <FieldLabel text={t('menuHome.servicesPage.duration')} />
-        <RadioCard
-          options={DURATION_TYPES}
-          value={durationType}
-          label={(type) => t(`menuHome.servicesPage.durationType_${type}`)}
-          onChange={setDurationType}
+          }
         />
         {durationType === 'approximate' ? (
           <View style={styles.after}>
@@ -476,12 +422,19 @@ function ServiceForm({
           </View>
         )}
 
-        <FieldLabel text={t('menuHome.servicesPage.priceTypeTitle')} />
-        <RadioCard
-          options={PRICE_TYPES}
-          value={priceType}
-          label={(type) => t(`menuHome.servicesPage.priceType_${type}`)}
-          onChange={setPriceType}
+        <FieldLabel
+          text={t('menuHome.servicesPage.priceTypeTitle')}
+          right={
+            <InlineSelect
+              label={t('menuHome.servicesPage.priceTypeRow')}
+              options={PRICE_TYPES.map((type) => ({
+                value: type,
+                label: t(`menuHome.servicesPage.priceType_${type}`),
+              }))}
+              value={priceType}
+              onChange={setPriceType}
+            />
+          }
         />
         {onRequest ? (
           <Hint text={t('menuHome.servicesPage.priceOnRequestHint')} />
@@ -500,6 +453,9 @@ function ServiceForm({
                 onChangeText={setPrice}
                 keyboardType="decimal-pad"
                 inputMode="decimal"
+                prefix={
+                  priceType === 'from' ? t('menuHome.servicesPage.priceFromPrefix') : undefined
+                }
                 suffix={money.currencyLabel}
               />
             </View>
@@ -523,18 +479,20 @@ function ServiceForm({
 
         <View style={styles.card}>
           <GroupedCard variant="menu">
-            <ListItem
-              size="menu"
-              inset={false}
-              title={t('menuHome.servicesPage.showOnline')}
-              right={
-                <Switch
-                  value={online}
-                  onValueChange={setOnline}
-                  accessibilityLabel={t('menuHome.servicesPage.showOnline')}
-                />
-              }
-            />
+            {bookingOn ? (
+              <ListItem
+                size="menu"
+                inset={false}
+                title={t('menuHome.servicesPage.showOnline')}
+                right={
+                  <Switch
+                    value={online}
+                    onValueChange={setOnline}
+                    accessibilityLabel={t('menuHome.servicesPage.showOnline')}
+                  />
+                }
+              />
+            ) : null}
             <ListItem
               size="menu"
               inset={false}
@@ -598,6 +556,69 @@ function ServiceForm({
             onPress={savedLinks ? () => router.push('/service/products') : undefined}
           />
         </GroupedCard>
+        <FieldLabel text={t('menuHome.servicesPage.direction')} />
+        <ChipRow>
+          {directions.map((key) => (
+            <Chip
+              key={key}
+              size="filter"
+              shape="pill"
+              label={t(`onboarding.specializations.${key}`)}
+              selected={specialization === key}
+              onPress={() => pickDirection(key)}
+            />
+          ))}
+          <Chip
+            size="filter"
+            shape="pill"
+            label={t('menuHome.servicesPage.newDirection')}
+            onPress={() => router.push('/settings/specializations')}
+          />
+        </ChipRow>
+
+        <FieldLabel text={t('menuHome.servicesPage.category')} />
+        <ChipRow>
+          {offered.map((category) => (
+            <Chip
+              key={category.id}
+              size="filter"
+              shape="pill"
+              label={category.name}
+              selected={categoryId === category.id}
+              // A second tap takes the category off: it is optional.
+              onPress={() => setCategoryId(categoryId === category.id ? null : category.id)}
+            />
+          ))}
+          <Chip
+            size="filter"
+            shape="pill"
+            label={t('menuHome.servicesPage.newCategory')}
+            active={categoryOpen}
+            onPress={() => setCategoryOpen(!categoryOpen)}
+          />
+        </ChipRow>
+        {categoryOpen ? (
+          <View style={styles.newCategory}>
+            <View style={styles.newCategoryInput}>
+              <Input
+                variant="filled"
+                accessibilityLabel={t('menuHome.servicesPage.categoryPlaceholder')}
+                placeholder={t('menuHome.servicesPage.categoryPlaceholder')}
+                value={categoryName}
+                onChangeText={setCategoryName}
+                autoCapitalize="sentences"
+                autoFocus
+                onSubmitEditing={addCategory}
+              />
+            </View>
+            <Button
+              label={t('menuHome.servicesPage.categoryAdd')}
+              disabled={!categoryName.trim()}
+              loading={createCategory.isPending}
+              onPress={addCategory}
+            />
+          </View>
+        ) : null}
       </FormScreen>
 
       <DurationPicker
@@ -619,14 +640,30 @@ function ServiceForm({
   );
 }
 
-function FieldLabel({ text, tight = false }: { text: string; tight?: boolean }) {
-  return (
+function FieldLabel({
+  text,
+  tight = false,
+  right,
+}: {
+  text: string;
+  tight?: boolean;
+  /** A compact control on the label's line (the type of price or duration). */
+  right?: ReactNode;
+}) {
+  const label = (
     <Text
       variant="captionMedium"
       color="secondary"
-      style={[styles.fieldLabel, tight && styles.fieldLabelTight]}>
+      style={[styles.fieldLabel, tight && styles.fieldLabelTight, right ? styles.flat : null]}>
       {text}
     </Text>
+  );
+  if (!right) return label;
+  return (
+    <View style={styles.fieldLabelRow}>
+      {label}
+      {right}
+    </View>
   );
 }
 
@@ -654,6 +691,16 @@ const styles = StyleSheet.create((theme) => ({
   },
   newCategoryInput: { flex: 1, minWidth: 0 },
   fieldLabelTight: { marginTop: 0 },
+  fieldLabelRow: {
+    marginTop: theme.space[4.5],
+    marginBottom: theme.space[2],
+    marginHorizontal: theme.space[1],
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: theme.space[2],
+  },
+  flat: { marginTop: 0, marginBottom: 0, marginHorizontal: 0 },
   after: { marginTop: theme.space[2] },
   hint: { marginTop: theme.space[2], marginHorizontal: theme.space[1] },
   priceRow: { flexDirection: 'row', gap: theme.space[2] },
