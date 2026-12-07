@@ -6,7 +6,7 @@
 import { useEffect, useState } from 'react';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StyleSheet } from 'react-native-unistyles';
@@ -29,6 +29,9 @@ import {
   AmountInput,
   Button,
   Icon,
+  KeyboardFormFooter,
+  KeyboardFormRoot,
+  KeyboardFormScroll,
   SheetChrome,
   Text,
   TimePicker,
@@ -160,12 +163,13 @@ export function CheckoutEditor({
   return (
     // Kept as a real view: a form sheet (react-native-screens) pins a ScrollView that
     // is a direct child of the screen to the top and stretches it over the header.
-    <View style={styles.root} collapsable={false}>
+    <KeyboardFormRoot style={styles.root}>
       <SheetChrome title={t('checkout.title')} leadingLabel={t('common.close')} />
 
-      <ScrollView
+      <KeyboardFormScroll
+        style={styles.scroll}
         contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={[styles.content, { paddingBottom: 120 + insets.bottom }]}
+        contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled">
         <Text variant="caption" color="tertiary" align="center" tabularNums numberOfLines={1}>
           {[clientName.split(' ')[0], `${time(visit.start_at)}–${time(endAt)}`]
@@ -241,9 +245,12 @@ export function CheckoutEditor({
             </View>
           ) : null}
         </View>
-      </ScrollView>
+      </KeyboardFormScroll>
 
-      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+      {/* The amount keyboard has no return key: the CTA rides on top of it. */}
+      <KeyboardFormFooter
+        slack={insets.bottom - 12}
+        style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
         <Button
           label={t('checkout.submit', { amount: formatAmount(amount, { currency, locale }) })}
           leftIcon="completeVisit"
@@ -251,7 +258,7 @@ export function CheckoutEditor({
           onPress={submit}
           fullWidth
         />
-      </View>
+      </KeyboardFormFooter>
 
       <TimePicker
         visible={editing !== null}
@@ -262,13 +269,18 @@ export function CheckoutEditor({
         onCancel={() => setEditing(null)}
         onConfirm={pickClock}
       />
-    </View>
+    </KeyboardFormRoot>
   );
 }
 
 const styles = StyleSheet.create((theme) => ({
   root: { flex: 1, backgroundColor: theme.colors.bg.elevated },
-  content: { paddingTop: theme.space[4], paddingHorizontal: theme.space[4] },
+  scroll: { flex: 1 },
+  content: {
+    paddingTop: theme.space[4],
+    paddingHorizontal: theme.space[4],
+    paddingBottom: theme.space[4],
+  },
   label: { marginTop: theme.space[2], paddingLeft: theme.space[1] },
   amount: {
     marginTop: theme.space[2],
@@ -318,10 +330,6 @@ const styles = StyleSheet.create((theme) => ({
   },
   note: { marginTop: theme.space[2] },
   footer: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
     paddingTop: theme.space[3],
     paddingHorizontal: theme.space[4],
     backgroundColor: theme.colors.bg.elevated,

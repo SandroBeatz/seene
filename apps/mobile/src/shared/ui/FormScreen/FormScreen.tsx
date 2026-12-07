@@ -3,23 +3,25 @@
  * footer that rides on top of the keyboard. Header, presentation, gestures and
  * navigation prevention remain explicit route responsibilities.
  *
- * Keyboard handling uses react-native-keyboard-controller so iOS and Android
- * (edge-to-edge) behave the same: the focused field scrolls above the keyboard and
- * the footer CTA sits right on top of it.
+ * Keyboard handling is `KeyboardForm` (react-native-keyboard-controller underneath), so
+ * iOS and Android (edge-to-edge) behave the same, on a full screen and in a form sheet
+ * the system lifts with the keyboard: the footer CTA sits right on top of the keyboard
+ * and the focused field is scrolled above it.
  *
  * Insets: include 'top' in `edges` for header-less screens (the content then starts
  * `layout.topGap` below the safe area); 'bottom' keeps the footer clear of the home
  * indicator / gesture bar.
  */
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { View, type ScrollViewProps } from 'react-native';
-import { KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets, type Edge } from 'react-native-safe-area-context';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
+import { useSurfaceColor } from '../Surface';
+import { KeyboardFormFooter, KeyboardFormRoot, KeyboardFormScroll } from '../KeyboardForm';
 
 export interface FormScreenProps extends Omit<
   ScrollViewProps,
-  'children' | 'contentContainerStyle'
+  'children' | 'contentContainerStyle' | 'onScroll'
 > {
   children: ReactNode;
   /** Fixed block above the scroll area (wizard step header). */
@@ -48,7 +50,8 @@ export function FormScreen({
 }: FormScreenProps) {
   const { theme } = useUnistyles();
   const insets = useSafeAreaInsets();
-  const [footerHeight, setFooterHeight] = useState(0);
+  // Canvas on pages, the sheet's own background inside a sheet.
+  const background = useSurfaceColor();
 
   const topPad = edges.includes('top') ? insets.top + theme.layout.topGap : 0;
   const bottomPad = edges.includes('bottom')
@@ -58,9 +61,7 @@ export function FormScreen({
   const keyboardGap = theme.space[3];
 
   return (
-    <View
-      style={[styles.root, { paddingTop: topPad, backgroundColor: theme.colors.bg.canvas }]}
-      collapsable={false}>
+    <KeyboardFormRoot style={[styles.root, { paddingTop: topPad, backgroundColor: background }]}>
       {/* In a form sheet, react-native-screens follows the first child at each level and
           stretches a ScrollView it finds that way over the whole sheet, leaving the end of
           the content under the footer. So the ScrollView is never first. */}
@@ -69,7 +70,7 @@ export function FormScreen({
       ) : (
         <View collapsable={false} />
       )}
-      <KeyboardAwareScrollView
+      <KeyboardFormScroll
         style={[styles.scroll, style]}
         contentContainerStyle={[
           styles.content,
@@ -77,28 +78,25 @@ export function FormScreen({
           { paddingBottom: footer ? theme.space[4] : bottomPad },
           contentContainerStyle,
         ]}
-        bottomOffset={footerHeight + theme.space[4]}
         contentInsetAdjustmentBehavior={contentInsetAdjustmentBehavior}
         keyboardShouldPersistTaps={keyboardShouldPersistTaps}
         showsVerticalScrollIndicator={showsVerticalScrollIndicator}
         {...rest}>
         {children}
-      </KeyboardAwareScrollView>
+      </KeyboardFormScroll>
 
       {footer ? (
-        <KeyboardStickyView offset={{ closed: 0, opened: bottomPad - keyboardGap }}>
-          <View
-            onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)}
-            style={[
-              styles.footer,
-              footerDivider && styles.footerDivider,
-              { paddingBottom: bottomPad },
-            ]}>
-            {footer}
-          </View>
-        </KeyboardStickyView>
+        <KeyboardFormFooter
+          slack={bottomPad - keyboardGap}
+          style={[
+            styles.footer,
+            footerDivider && styles.footerDivider,
+            { paddingBottom: bottomPad, backgroundColor: background },
+          ]}>
+          {footer}
+        </KeyboardFormFooter>
       ) : null}
-    </View>
+    </KeyboardFormRoot>
   );
 }
 
@@ -111,7 +109,6 @@ const styles = StyleSheet.create((theme) => ({
     gap: theme.space[2.5],
     paddingHorizontal: theme.layout.gutter,
     paddingTop: theme.space[3],
-    backgroundColor: theme.colors.bg.canvas,
   },
   footerDivider: { borderTopWidth: 1, borderTopColor: theme.colors.border.default },
 }));

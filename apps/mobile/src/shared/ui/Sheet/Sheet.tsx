@@ -13,6 +13,7 @@ import {
   BottomSheetView,
 } from '@gorhom/bottom-sheet';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
+import { SurfaceProvider } from '../Surface';
 
 export type SheetRef = BottomSheetModal;
 
@@ -80,7 +81,8 @@ export const Sheet = forwardRef<BottomSheetModal, SheetProps>(function Sheet(
       backgroundStyle={{ backgroundColor: theme.colors.bg.elevated }}>
       <BottomSheetView
         style={[styles.content, snapPoints?.length ? styles.fixedHeight : undefined]}>
-        {children}
+        {/* Content inside paints and fades into the sheet's background, not the page's. */}
+        <SurfaceProvider color={theme.colors.bg.elevated}>{children}</SurfaceProvider>
       </BottomSheetView>
     </BottomSheetModal>
   );
