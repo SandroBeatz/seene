@@ -2085,5 +2085,125 @@
     "placeholder": "Par exemple, Fine Line",
     "confirm": "Ajouter",
     "removeA11y": "Retirer « {{tag}} »"
+  },
+  "directions": {
+    "title": "Spécialités",
+    "empty": "Non renseigné",
+    "hint": "Indiquez ce que vous pratiquez. Vos clients le verront sur votre profil.",
+    "add": "Autre spécialité",
+    "placeholder": "Par exemple, Dotwork",
+    "limit": "Jusqu’à 30 spécialités",
+    "catalog": {
+      "lashes": {
+        "classic": "Classique",
+        "volume": "Volume",
+        "mega_volume": "Méga volume",
+        "lamination": "Rehaussement de cils",
+        "wet_effect": "Effet mouillé",
+        "colored": "Cils colorés"
+      },
+      "brows": {
+        "architecture": "Restructuration des sourcils",
+        "lamination": "Brow lift",
+        "henna": "Henné",
+        "tinting": "Teinture des sourcils",
+        "waxing": "Épilation à la cire"
+      },
+      "manicure": {
+        "classic": "Manucure classique",
+        "hardware": "Manucure à la ponceuse",
+        "gel_polish": "Vernis semi-permanent",
+        "extensions": "Extensions d’ongles",
+        "nail_art": "Nail art",
+        "japanese": "Manucure japonaise"
+      },
+      "pedicure": {
+        "classic": "Pédicure classique",
+        "hardware": "Pédicure à la ponceuse",
+        "medical": "Pédicure médicale",
+        "gel_polish": "Vernis semi-permanent",
+        "spa": "Pédicure spa"
+      },
+      "hair": {
+        "womens_cuts": "Coupes femme",
+        "coloring": "Coloration",
+        "blonding": "Blond",
+        "keratin": "Kératine et botox",
+        "styling": "Coiffage et chignons",
+        "extensions": "Extensions de cheveux",
+        "curly": "Cheveux bouclés"
+      },
+      "barbers": {
+        "cuts": "Coupes homme",
+        "fade": "Dégradé",
+        "beard": "Barbe",
+        "shave": "Rasage",
+        "kids": "Coupes enfant"
+      },
+      "makeup": {
+        "day": "Maquillage de jour",
+        "evening": "Maquillage de soirée",
+        "bridal": "Mariée",
+        "photo": "Photo et vidéo",
+        "lessons": "Cours de maquillage"
+      },
+      "skincare": {
+        "cleansing": "Nettoyage de peau",
+        "peels": "Peelings",
+        "massage": "Massage du visage",
+        "care": "Soins du visage",
+        "acne": "Soins anti-acné"
+      },
+      "hair_removal": {
+        "sugaring": "Épilation au sucre",
+        "wax": "Cire",
+        "laser": "Laser",
+        "electro": "Électrolyse",
+        "bikini": "Maillot intégral"
+      },
+      "massage": {
+        "classic": "Massage classique",
+        "relax": "Relaxant",
+        "sports": "Sportif",
+        "lymphatic": "Drainage lymphatique",
+        "anticellulite": "Anticellulite",
+        "face": "Massage du visage"
+      },
+      "permanent_makeup": {
+        "brows_powder": "Sourcils poudrés",
+        "brows_hair": "Sourcils poil à poil",
+        "lips": "Lèvres",
+        "eyeliner": "Eye-liner",
+        "removal": "Retrait de maquillage permanent"
+      },
+      "tattoo": {
+        "fine_line": "Fine line",
+        "minimalism": "Minimalisme",
+        "blackwork": "Blackwork",
+        "realism": "Réalisme",
+        "graphic": "Graphique",
+        "traditional": "Old school",
+        "neo_traditional": "Néo-traditionnel",
+        "watercolor": "Aquarelle",
+        "japanese": "Japonais",
+        "ornamental": "Ornemental",
+        "lettering": "Lettrage",
+        "cover_up": "Recouvrement"
+      },
+      "piercing": {
+        "ear": "Oreilles",
+        "face": "Visage",
+        "body": "Corps",
+        "jewelry": "Choix des bijoux",
+        "kids": "Perçage d’oreilles enfant"
+      },
+      "pet_grooming": {
+        "dogs": "Chiens",
+        "cats": "Chats",
+        "hygienic": "Toilettage hygiénique",
+        "show": "Toilettage d’exposition",
+        "trimming": "Trimming"
+      }
+    }
   }
 }

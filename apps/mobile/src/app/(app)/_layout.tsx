@@ -86,6 +86,7 @@ export default function AppLayout() {
           options={{ ...sheet, sheetAllowedDetents: [0.62] }}
         />
         <Stack.Screen name="(modals)/settings/specializations" options={sheet} />
+        <Stack.Screen name="(modals)/settings/directions" options={sheet} />
         <Stack.Screen
           name="(modals)/settings/auto-payment"
           options={{ ...sheet, sheetAllowedDetents: [0.6] }}

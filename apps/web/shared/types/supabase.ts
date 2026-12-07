@@ -337,6 +337,7 @@ export type Database = {
           country: string
           cover_url: string | null
           created_at: string
+          directions: string[]
           deactivated_at: string | null
           experience_years: number | null
           first_name: string
@@ -369,6 +370,7 @@ export type Database = {
           country?: string
           cover_url?: string | null
           created_at?: string
+          directions?: string[]
           deactivated_at?: string | null
           experience_years?: number | null
           first_name: string
@@ -401,6 +403,7 @@ export type Database = {
           country?: string
           cover_url?: string | null
           created_at?: string
+          directions?: string[]
           deactivated_at?: string | null
           experience_years?: number | null
           first_name?: string

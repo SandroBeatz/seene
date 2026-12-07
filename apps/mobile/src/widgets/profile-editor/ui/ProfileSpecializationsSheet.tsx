@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
-import { useMasterProfileQuery, useUpdateMasterProfile } from '@/entities/master';
+import { keepDirections, useMasterProfileQuery, useUpdateMasterProfile } from '@/entities/master';
 import { useUserId } from '@/entities/session';
 import {
   SPECIALIZATION_IMAGES,
@@ -26,10 +26,25 @@ export function ProfileSpecializationsSheet() {
   const userId = useUserId() ?? '';
   const profile = useMasterProfileQuery(userId);
   if (!profile.data) return null;
-  return <SpecializationsForm initial={profile.data.specializations ?? []} userId={userId} />;
+  return (
+    <SpecializationsForm
+      initial={profile.data.specializations ?? []}
+      directions={profile.data.directions ?? []}
+      userId={userId}
+    />
+  );
 }
 
-function SpecializationsForm({ initial, userId }: { initial: string[]; userId: string }) {
+function SpecializationsForm({
+  initial,
+  directions,
+  userId,
+}: {
+  initial: string[];
+  /** Directions of a profession taken off go with it. */
+  directions: string[];
+  userId: string;
+}) {
   const { t } = useTranslation();
   const update = useUpdateMasterProfile(userId);
   const [selected, setSelected] = useState(initial);
@@ -41,7 +56,7 @@ function SpecializationsForm({ initial, userId }: { initial: string[]; userId: s
 
   const save = () =>
     update.mutate(
-      { specializations: selected },
+      { specializations: selected, directions: keepDirections(directions, selected) },
       {
         onSuccess: () => {
           showToast({ title: t('toasts.profileSaved') });
