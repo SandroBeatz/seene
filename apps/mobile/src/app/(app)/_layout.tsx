@@ -2,7 +2,12 @@ import { type NativeStackNavigationOptions, Stack } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
-import { Toaster, useStackScreenOptions } from '@/shared/ui';
+import {
+  Toaster,
+  stackScreenLayout,
+  useStackScreenOptions,
+  useSurfaceScreenOptions,
+} from '@/shared/ui';
 
 export const unstable_settings = { anchor: '(tabs)' };
 
@@ -18,6 +23,8 @@ export default function AppLayout() {
   const { t } = useTranslation();
   const { theme } = useUnistyles();
   const stackOptions = useStackScreenOptions();
+  // Sheets sit on their own background; the header fade starts from it too.
+  const sheetSurface = useSurfaceScreenOptions('elevated');
   const isIOS = process.env.EXPO_OS === 'ios';
   // Full-height sheets. On iOS the sheet shows its native navigation bar — the
   // screen's `SheetChrome` puts close, the title and actions there (Liquid Glass on
@@ -30,7 +37,7 @@ export default function AppLayout() {
     sheetAllowedDetents: [1],
     sheetCornerRadius: theme.radius.showcase,
     sheetGrabberVisible: isIOS,
-    contentStyle: { backgroundColor: theme.colors.bg.elevated },
+    ...sheetSurface,
   };
 
   // The pickers draw their own chrome (shared with onboarding, which has no bar).
@@ -52,7 +59,7 @@ export default function AppLayout() {
 
   return (
     <View style={styles.root}>
-      <Stack screenOptions={stackOptions}>
+      <Stack screenOptions={stackOptions} screenLayout={stackScreenLayout}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="analytics/index" options={{ title: t('tabs.analytics') }} />
         <Stack.Screen

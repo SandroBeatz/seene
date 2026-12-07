@@ -1,1 +1,4 @@
-export { NavigationHeaderBackground } from './NavigationHeaderBackground';
+export {
+  NavigationHeaderBackground,
+  type NavigationHeaderBackgroundProps,
+} from './NavigationHeaderBackground';
