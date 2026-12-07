@@ -31,10 +31,10 @@ Run lint and typecheck before declaring any task done.
 
 ## Running on a device: how the JS bundle is found
 
-- **Release** (EAS `preview` / `production`, Xcode Release) embeds `main.jsbundle`
+- **Release** (fastlane store builds, Xcode Release) embeds `main.jsbundle`
   (`AppDelegate.bundleURL`, `#else` branch) and never needs Metro.
-- **Debug** loads JS from Metro. The app is a dev client (`expo-dev-client`, matching
-  `developmentClient: true` in `eas.json`): at launch it opens the last server it used or
+- **Debug** loads JS from Metro. The app is a dev client (`expo-dev-client`): at launch
+  it opens the last server it used or
   shows the launcher with the servers on the network and "Enter URL manually".
 - `expo run:ios --device` also writes the Mac's current LAN IP into the app (`ip.txt`).
   Without the dev client, a Debug build installed on one network (e.g. a phone hotspot,
@@ -45,13 +45,44 @@ Run lint and typecheck before declaring any task done.
   was built with (`--port`). A Metro of another project on 8081 is not ours: check
   `lsof -iTCP:8081 -sTCP:LISTEN` before blaming the bundle.
 
-## Building with EAS
+## Releasing (fastlane, no EAS)
 
-Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `npx eas-cli@latest <command>` from `apps/mobile`; substitute that for bare `eas` in docs examples.
-Docs: https://docs.expo.dev/eas/index.md
+Store builds are made with fastlane from `apps/mobile/fastlane/Fastfile`. Each lane runs
+`npx expo prebuild --clean` (ios/ and android/ stay generated, never committed), sets the next
+build number from the store, builds, signs and uploads.
+
+```bash
+cd apps/mobile
+bundle install                 # once; Ruby from .ruby-version, gems in vendor/bundle
+pnpm release:ios               # bundle exec fastlane ios beta     → TestFlight
+pnpm release:android           # bundle exec fastlane android beta → Play, internal track, draft
+```
+
+Or GitHub → Actions → **mobile-release** → Run workflow (ios / android / both).
+
+- **iOS signing:** automatic (Xcode cloud signing) through an App Store Connect API key, team
+  `W942666J8B`. No certificates or profiles to keep by hand.
+- **Build numbers:** iOS = latest TestFlight build of this version + 1; Android = highest
+  versionCode on any Play track + 1. The version itself is `expo.version` in `app.json`.
+- **JS environment:** `EXPO_PUBLIC_*` come from the environment (CI variables) or `.env.local`.
+  The Sentry DSN is set by the Fastfile. Without `SENTRY_AUTH_TOKEN` the build skips the
+  source map / dSYM upload instead of failing.
+
+| Name | Where | What |
+| --- | --- | --- |
+| `ASC_KEY_ID`, `ASC_ISSUER_ID` | env / GitHub secret | App Store Connect → Users and Access → Integrations → Team keys (role Admin, needed for cloud signing) |
+| `ASC_KEY_P8` | env / GitHub secret | contents of the `.p8` file (plain or base64) |
+| `ANDROID_KEYSTORE_BASE64` | env / GitHub secret | upload keystore, `base64 -i upload.keystore` |
+| `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | env / GitHub secret | for that keystore |
+| `PLAY_JSON_KEY` | env / GitHub secret | Google Play service account JSON (Play Console → API access) |
+| `SENTRY_AUTH_TOKEN` | env / GitHub secret | optional: Sentry organization token for uploads |
+| `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `EXPO_PUBLIC_SITE_URL` | GitHub variables (locally `.env.local`) | public values baked into the bundle |
+
+Google Play only accepts API uploads once the app exists in Play Console and its first
+build was uploaded by hand.
 
 ## Rules
 
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
-- Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
+- Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md

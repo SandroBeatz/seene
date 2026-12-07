@@ -190,10 +190,12 @@ invalidateQueries({key})` → `queryClient.invalidateQueries({queryKey})`; the `
 - Match the repo's `expo lint`. Optionally add import-boundary linting (eslint-plugin-boundaries)
   to enforce FSD layer rules for agents. Prettier for format.
 
-### CI/CD & release — **EAS Build / Submit / Update + GitHub Actions**
+### CI/CD & release — **fastlane + GitHub Actions** (changed from EAS, 2026-12-07)
 
-- GitHub Actions: typecheck + lint + test on PR. EAS: dev/preview/production build profiles,
-  `eas submit` to stores, `eas update` for OTA JS pushes. Run EAS as `bunx eas-cli`.
+- GitHub Actions: typecheck + lint + test on PR. Store builds: fastlane lanes (`ios beta` →
+  TestFlight, `android beta` → Play internal) after `expo prebuild`, locally or from the
+  manual `mobile-release` workflow. No EAS Build/Submit; no OTA updates for now. See
+  AGENTS.md, "Releasing".
 
 ## Stack at a glance
 
@@ -222,4 +224,4 @@ invalidateQueries({key})` → `queryClient.invalidateQueries({queryKey})`; the `
 | Notifications     | expo-notifications                      | —                          |
 | Errors            | Sentry                                  | —                          |
 | Testing           | jest-expo + RNTL + Maestro              | Detox                      |
-| CI/CD             | EAS + GitHub Actions                    | Fastlane raw               |
+| CI/CD             | fastlane + GitHub Actions               | EAS Build / Submit         |

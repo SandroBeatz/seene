@@ -1,0 +1,151 @@
+# Release builds without EAS: `npx expo prebuild` generates ios/ and android/ (CNG,
+# never committed), then Xcode / Gradle build, sign and upload.
+#
+#   bundle exec fastlane ios beta       → TestFlight
+#   bundle exec fastlane android beta   → Google Play, internal track (draft)
+#
+# Everything secret comes from the environment; see apps/mobile/AGENTS.md, "Releasing".
+opt_out_usage
+
+require "base64"
+require "fileutils"
+require "json"
+require "tmpdir"
+
+APP_ROOT = File.expand_path("..", __dir__)
+APP_ID = "app.getseene.master"
+TEAM_ID = "W942666J8B"
+
+# The DSN is a public client key; the app only reports when it is set.
+SENTRY_DSN = "https://4b34967f69e5b17f4ee6d9141e6dda6e@o4512536143921152.ingest.de.sentry.io/4512561030561872"
+
+def env!(name)
+  value = ENV[name].to_s
+  UI.user_error!("Set #{name} (see apps/mobile/AGENTS.md, \"Releasing\")") if value.empty?
+  value
+end
+
+# Values baked into the JS bundle. Real environment variables win over .env files,
+# so CI passes them as env; locally .env.local is read by Expo as usual.
+def release_env
+  ENV["EXPO_PUBLIC_SENTRY_DSN"] = SENTRY_DSN if ENV["EXPO_PUBLIC_SENTRY_DSN"].to_s.empty?
+  ENV["SENTRY_ORG"] ||= "aleksandr-mikhailov"
+  ENV["SENTRY_PROJECT"] ||= "seene-mobile"
+  # Source maps and debug symbols go to Sentry only with a token; without one the build
+  # still succeeds.
+  ENV["SENTRY_DISABLE_AUTO_UPLOAD"] = "true" if ENV["SENTRY_AUTH_TOKEN"].to_s.empty?
+end
+
+def app_version
+  JSON.parse(File.read(File.join(APP_ROOT, "app.json")))["expo"]["version"]
+end
+
+def prebuild(platform)
+  Dir.chdir(APP_ROOT) do
+    sh("npx", "expo", "prebuild", "--platform", platform, "--clean", "--no-install")
+  end
+end
+
+platform :ios do
+  # Loads the App Store Connect API key (ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_P8: the
+  # .p8 contents, plain or base64) and writes it to a file for xcodebuild.
+  private_lane :asc_key do
+    content = env!("ASC_KEY_P8")
+    content = Base64.decode64(content) unless content.include?("BEGIN PRIVATE KEY")
+    path = File.join(Dir.tmpdir, "AuthKey_#{env!('ASC_KEY_ID')}.p8")
+    File.write(path, content)
+    app_store_connect_api_key(
+      key_id: env!("ASC_KEY_ID"),
+      issuer_id: env!("ASC_ISSUER_ID"),
+      key_filepath: path,
+    )
+    path
+  end
+
+  desc "Build a signed .ipa and upload it to TestFlight"
+  lane :beta do
+    release_env
+    key_path = asc_key
+    build_number = latest_testflight_build_number(app_identifier: APP_ID, version: app_version) + 1
+
+    prebuild("ios")
+    Dir.chdir(File.join(APP_ROOT, "ios")) { sh("pod", "install") }
+    set_info_plist_value(
+      path: File.join(APP_ROOT, "ios/Seene/Info.plist"),
+      key: "CFBundleVersion",
+      value: build_number.to_s,
+    )
+
+    # Automatic signing: Xcode creates or reuses the distribution certificate and
+    # profile through the API key (cloud signing), on this Mac and on CI alike.
+    auth = [
+      "-allowProvisioningUpdates",
+      "-authenticationKeyPath #{key_path}",
+      "-authenticationKeyID #{env!('ASC_KEY_ID')}",
+      "-authenticationKeyIssuerID #{env!('ASC_ISSUER_ID')}",
+    ].join(" ")
+    build_app(
+      workspace: File.join(APP_ROOT, "ios/Seene.xcworkspace"),
+      scheme: "Seene",
+      configuration: "Release",
+      export_method: "app-store",
+      export_options: { signingStyle: "automatic", teamID: TEAM_ID },
+      xcargs: "#{auth} DEVELOPMENT_TEAM=#{TEAM_ID} CODE_SIGN_STYLE=Automatic",
+      export_xcargs: auth,
+      output_directory: File.join(APP_ROOT, "build"),
+      output_name: "Seene.ipa",
+      clean: true,
+    )
+    upload_to_testflight(skip_waiting_for_build_processing: true)
+    UI.success("TestFlight: #{app_version} (#{build_number})")
+  end
+end
+
+platform :android do
+  desc "Build a signed .aab and upload it to Google Play (internal track, draft)"
+  lane :beta do
+    release_env
+    json_key = env!("PLAY_JSON_KEY")
+    keystore = File.join(Dir.tmpdir, "seene-upload.keystore")
+    File.binwrite(keystore, Base64.decode64(env!("ANDROID_KEYSTORE_BASE64")))
+
+    codes = %w[internal alpha beta production].flat_map do |track|
+      google_play_track_version_codes(package_name: APP_ID, track: track, json_key_data: json_key)
+    rescue StandardError
+      []
+    end
+    version_code = (codes.map(&:to_i).max || 0) + 1
+
+    prebuild("android")
+    gradle_file = File.join(APP_ROOT, "android/app/build.gradle")
+    gradle = File.read(gradle_file)
+    UI.user_error!("versionCode not found in #{gradle_file}") unless gradle.match?(/versionCode \d+/)
+    File.write(gradle_file, gradle.sub(/versionCode \d+/, "versionCode #{version_code}"))
+
+    gradle(
+      project_dir: File.join(APP_ROOT, "android"),
+      task: "bundle",
+      build_type: "Release",
+      properties: {
+        "android.injected.signing.store.file" => keystore,
+        "android.injected.signing.store.password" => env!("ANDROID_KEYSTORE_PASSWORD"),
+        "android.injected.signing.key.alias" => env!("ANDROID_KEY_ALIAS"),
+        "android.injected.signing.key.password" => env!("ANDROID_KEY_PASSWORD"),
+      },
+    )
+    upload_to_play_store(
+      package_name: APP_ID,
+      track: "internal",
+      release_status: "draft",
+      aab: lane_context[SharedValues::GRADLE_AAB_OUTPUT_PATH],
+      json_key_data: json_key,
+      skip_upload_metadata: true,
+      skip_upload_changelogs: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true,
+    )
+    UI.success("Google Play internal: #{app_version} (#{version_code})")
+  ensure
+    FileUtils.rm_f(keystore) if keystore
+  end
+end
