@@ -10,11 +10,17 @@
     },
     "preview": {
       "distribution": "internal",
-      "environment": "preview"
+      "environment": "preview",
+      "env": {
+        "EXPO_PUBLIC_SENTRY_DSN": "https://4b34967f69e5b17f4ee6d9141e6dda6e@o4512536143921152.ingest.de.sentry.io/4512561030561872"
+      }
     },
     "production": {
       "autoIncrement": true,
-      "environment": "production"
+      "environment": "production",
+      "env": {
+        "EXPO_PUBLIC_SENTRY_DSN": "https://4b34967f69e5b17f4ee6d9141e6dda6e@o4512536143921152.ingest.de.sentry.io/4512561030561872"
+      }
     }
   },
   "submit": {

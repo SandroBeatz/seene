@@ -59,7 +59,13 @@
       "expo-secure-store",
       "expo-localization",
       "react-native-edge-to-edge",
-      "@sentry/react-native",
+      [
+        "@sentry/react-native",
+        {
+          "organization": "aleksandr-mikhailov",
+          "project": "seene-mobile"
+        }
+      ],
       [
         "expo-image-picker",
         {
