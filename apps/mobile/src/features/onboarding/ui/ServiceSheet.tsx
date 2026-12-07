@@ -1,13 +1,22 @@
 /**
  * Service sheet (design: "Новая услуга" / "Услуга"), a native form sheet over step 4:
- * name, optional description, duration (presets or "Своё время" on the system wheel),
- * price or "Бесплатно", where it shows (section → its own sheet, category → its own
- * sheet), calendar colour, and the Активна / Онлайн-запись switches.
+ * name, optional description, duration (exact, approximate "от–до" or set individually;
+ * presets or "Своё время" on the system wheel), price (fixed or "Бесплатно", "from", a
+ * range or on request), where it shows (section → its own sheet, category → its own
+ * sheet), tags, calendar colour, and the Активна / Онлайн-запись switches.
  *
  * Works on the shared editor copy; "Добавить услугу" / "Сохранить" writes it to the
  * draft (picking a section of another profession adds that profession too).
  */
 import { useState } from 'react';
+import {
+  addTag,
+  DURATION_TYPES,
+  MAX_TAGS,
+  PRICE_TYPES,
+  tagSuggestions,
+  type PriceType,
+} from '@/entities/service';
 import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet } from 'react-native-unistyles';
@@ -27,15 +36,17 @@ import {
   Icon,
   Input,
   ListItem,
+  RadioCard,
   SectionLabel,
   SheetChrome,
   Switch,
+  TagsField,
   Text,
 } from '@/shared/ui';
 import { useOnboardingDraft } from '../model/draft.store';
 import { formatDurationLabel } from '../model/format';
 import { useServiceEditor } from '../model/service-editor.store';
-import { serviceColorKey, withStoredName } from '../model/services';
+import { durationValid, hasPrice, serviceColorKey, withStoredName } from '../model/services';
 
 /** The design's 8 presets, minutes, 4 per row. */
 const PRESET_ROWS = [
@@ -63,17 +74,31 @@ export function ServiceSheet({ onClose, onOpenSection, onOpenCategory }: Service
   const specializations = useOnboardingDraft((state) => state.specializations);
   const saveService = useOnboardingDraft((state) => state.saveService);
   const toggleSpecialization = useOnboardingDraft((state) => state.toggleSpecialization);
-  const [pickerOpen, setPickerOpen] = useState(false);
-  const [priceText, setPriceText] = useState(
-    service?.price ? String(service.price) : '',
+  // Which value the wheel edits: the held time, or the lower bound of an approximate one.
+  const [picker, setPicker] = useState<'duration' | 'min' | null>(null);
+  const [priceText, setPriceText] = useState(service?.price ? String(service.price) : '');
+  const [priceMaxText, setPriceMaxText] = useState(
+    service?.priceMax ? String(service.priceMax) : '',
   );
 
   if (!service) return null;
 
-  const free = service.price === 0;
+  const priceType = service.priceType ?? 'fixed';
+  const tags = service.tags ?? [];
+  const durationType = service.durationType ?? 'exact';
+  const durationMin = service.durationMin ?? Math.max(5, Math.floor(service.duration / 2));
+  const free = priceType === 'fixed' && service.price === 0;
   const custom = !PRESETS.includes(service.duration);
-  const canSave = service.name.trim().length > 0 && service.price !== null && service.duration > 0;
+  const timeOk = durationValid({ ...service, durationMin });
+  const canSave = service.name.trim().length > 0 && hasPrice(service) && timeOk;
   const durationLabel = formatDurationLabel(service.duration, t);
+  const rangeInvalid =
+    priceType === 'range' &&
+    service.price !== null &&
+    service.priceMax !== null &&
+    service.priceMax !== undefined &&
+    service.priceMax <= service.price;
+  const currencyLabel = currencySymbol(currency, i18n.language);
   const sectionColor = SPECIALIZATION_COLORS[service.specialization];
   const colorKey = serviceColorKey(service);
 
@@ -97,6 +122,21 @@ export function ServiceSheet({ onClose, onOpenSection, onOpenCategory }: Service
     patch({ price: digits ? Number(digits) : null });
   }
 
+  function onPriceMaxChange(text: string) {
+    const digits = text.replace(/\D/g, '');
+    setPriceMaxText(digits);
+    patch({ priceMax: digits ? Number(digits) : null });
+  }
+
+  function pickPriceType(next: PriceType) {
+    // "Бесплатно" is a fixed price of 0: another type starts from the typed amount.
+    patch(
+      free && next !== 'fixed'
+        ? { priceType: next, price: priceText ? Number(priceText) : null }
+        : { priceType: next },
+    );
+  }
+
   function toggleFree() {
     if (free) {
       patch({ price: priceText ? Number(priceText) : null });
@@ -113,7 +153,9 @@ export function ServiceSheet({ onClose, onOpenSection, onOpenCategory }: Service
         contentContainerStyle={styles.body}
         header={
           <SheetChrome
-            title={isNew ? t('onboarding.serviceSheet.titleNew') : t('onboarding.serviceSheet.titleEdit')}
+            title={
+              isNew ? t('onboarding.serviceSheet.titleNew') : t('onboarding.serviceSheet.titleEdit')
+            }
             leadingLabel={t('common.close')}
             onLeadingPress={close}
           />
@@ -157,68 +199,159 @@ export function ServiceSheet({ onClose, onOpenSection, onOpenCategory }: Service
         <View style={styles.field}>
           <SectionLabel
             label={t('onboarding.serviceSheet.duration')}
-            trailing={durationLabel}
+            trailing={durationType === 'approximate' ? undefined : durationLabel}
             trailingStrong
           />
-          {PRESET_ROWS.map((row) => (
-            <View key={row.join()} style={styles.presetRow}>
-              {row.map((minutes) => (
-                <View key={minutes} style={styles.preset}>
-                  <Chip
-                    label={presetLabel(minutes, formatDurationLabel(minutes, t))}
-                    selected={service.duration === minutes}
-                    onPress={() => patch({ duration: minutes })}
-                  />
+          <RadioCard
+            options={DURATION_TYPES}
+            value={durationType}
+            label={(type) => t(`menuHome.servicesPage.durationType_${type}`)}
+            onChange={(type) =>
+              patch(
+                type === 'approximate' && service.durationMin == null
+                  ? { durationType: type, durationMin }
+                  : { durationType: type },
+              )
+            }
+            variant="outlined"
+            size="sm"
+          />
+          {durationType === 'approximate' ? (
+            <>
+              <GroupedCard variant="outlined">
+                <ListItem
+                  title={t('menuHome.servicesPage.durationMinTitle')}
+                  trailingText={formatDurationLabel(durationMin, t)}
+                  size="sm"
+                  inset={false}
+                  onPress={() => setPicker('min')}
+                />
+                <ListItem
+                  title={t('menuHome.servicesPage.durationMaxTitle')}
+                  trailingText={durationLabel}
+                  size="sm"
+                  inset={false}
+                  onPress={() => setPicker('duration')}
+                />
+              </GroupedCard>
+              <Text variant="caption" color={timeOk ? 'secondary' : 'danger'}>
+                {timeOk
+                  ? t('menuHome.servicesPage.durationApproxHint')
+                  : t('menuHome.servicesPage.durationRangeInvalid')}
+              </Text>
+            </>
+          ) : (
+            <>
+              {PRESET_ROWS.map((row) => (
+                <View key={row.join()} style={styles.presetRow}>
+                  {row.map((minutes) => (
+                    <View key={minutes} style={styles.preset}>
+                      <Chip
+                        label={presetLabel(minutes, formatDurationLabel(minutes, t))}
+                        selected={service.duration === minutes}
+                        onPress={() => patch({ duration: minutes })}
+                      />
+                    </View>
+                  ))}
                 </View>
               ))}
-            </View>
-          ))}
-          <Chip
-            label={
-              custom
-                ? t('onboarding.serviceSheet.customDurationValue', { value: durationLabel })
-                : t('onboarding.serviceSheet.customDuration')
-            }
-            icon="clock"
-            dashed={!custom}
-            selected={custom}
-            onPress={() => setPickerOpen(true)}
-          />
-          <Text variant="caption" color="secondary">
-            {t('onboarding.serviceSheet.durationHint')}
-          </Text>
+              <Chip
+                label={
+                  custom
+                    ? t('onboarding.serviceSheet.customDurationValue', { value: durationLabel })
+                    : t('onboarding.serviceSheet.customDuration')
+                }
+                icon="clock"
+                dashed={!custom}
+                selected={custom}
+                onPress={() => setPicker('duration')}
+              />
+              <Text variant="caption" color="secondary">
+                {durationType === 'individual'
+                  ? t('menuHome.servicesPage.durationIndividualHint')
+                  : t('onboarding.serviceSheet.durationHint')}
+              </Text>
+            </>
+          )}
         </View>
 
         <View style={styles.field}>
           <SectionLabel label={t('onboarding.serviceSheet.price')} />
-          <View style={styles.priceRow}>
-            <View style={styles.priceInput}>
-              <Input
-                accessibilityLabel={t('onboarding.serviceSheet.price')}
-                size="lg"
-                strong
-                value={free ? '0' : priceText}
-                onChangeText={onPriceChange}
-                placeholder="0"
-                keyboardType="number-pad"
-                inputMode="numeric"
-                suffix={currencySymbol(currency, i18n.language)}
-                inactive={free}
-                focusRing={focus === 'price' && !free}
-                autoFocus={focus === 'price' && !free}
-              />
+          <RadioCard
+            options={PRICE_TYPES}
+            value={priceType}
+            label={(type) => t(`menuHome.servicesPage.priceType_${type}`)}
+            onChange={pickPriceType}
+            variant="outlined"
+            size="sm"
+          />
+          {priceType === 'on_request' ? (
+            <Text variant="caption" color="secondary">
+              {t('menuHome.servicesPage.priceOnRequestHint')}
+            </Text>
+          ) : (
+            <View style={styles.priceRow}>
+              <View style={styles.priceInput}>
+                <Input
+                  accessibilityLabel={
+                    priceType === 'range'
+                      ? t('menuHome.servicesPage.durationMinTitle')
+                      : t('onboarding.serviceSheet.price')
+                  }
+                  label={
+                    priceType === 'range' ? t('menuHome.servicesPage.durationMinTitle') : undefined
+                  }
+                  size="lg"
+                  strong
+                  value={free ? '0' : priceText}
+                  onChangeText={onPriceChange}
+                  placeholder="0"
+                  keyboardType="number-pad"
+                  inputMode="numeric"
+                  suffix={currencyLabel}
+                  inactive={free}
+                  focusRing={focus === 'price' && !free}
+                  autoFocus={focus === 'price' && !free}
+                />
+              </View>
+              {priceType === 'range' ? (
+                <View style={styles.priceInput}>
+                  <Input
+                    accessibilityLabel={t('menuHome.servicesPage.priceTo')}
+                    label={t('menuHome.servicesPage.priceTo')}
+                    size="lg"
+                    strong
+                    value={priceMaxText}
+                    onChangeText={onPriceMaxChange}
+                    placeholder="0"
+                    keyboardType="number-pad"
+                    inputMode="numeric"
+                    suffix={currencyLabel}
+                  />
+                </View>
+              ) : null}
+              {priceType === 'fixed' ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: free }}
+                  onPress={toggleFree}
+                  style={({ pressed }) => [
+                    styles.free,
+                    free && styles.freeOn,
+                    pressed && styles.pressed,
+                  ]}>
+                  <Text variant="subheadStrong" color={free ? 'onAccent' : 'primary'}>
+                    {t('onboarding.serviceSheet.free')}
+                  </Text>
+                </Pressable>
+              ) : null}
             </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ selected: free }}
-              onPress={toggleFree}
-              style={({ pressed }) => [styles.free, free && styles.freeOn, pressed && styles.pressed]}>
-              <Text variant="subheadStrong" color={free ? 'onAccent' : 'primary'}>
-                {t('onboarding.serviceSheet.free')}
-              </Text>
-            </Pressable>
-          </View>
-          {focus === 'price' ? (
+          )}
+          {rangeInvalid ? (
+            <Text variant="caption" color="danger">
+              {t('menuHome.servicesPage.priceRangeInvalid')}
+            </Text>
+          ) : focus === 'price' && priceType !== 'on_request' ? (
             <Text variant="caption" color="secondary">
               {t('onboarding.serviceSheet.priceHint')}
             </Text>
@@ -246,6 +379,20 @@ export function ServiceSheet({ onClose, onOpenSection, onOpenCategory }: Service
           </GroupedCard>
         </View>
 
+        <View style={styles.field}>
+          <SectionLabel
+            label={t('menuHome.servicesPage.tags')}
+            trailing={t('onboarding.serviceSheet.optional')}
+          />
+          <TagsField
+            tags={tags}
+            suggestions={tagSuggestions(service.specialization, tags)}
+            canAdd={tags.length < MAX_TAGS}
+            onAdd={(tag) => patch({ tags: addTag(tags, tag) })}
+            onRemove={(tag) => patch({ tags: tags.filter((item) => item !== tag) })}
+          />
+        </View>
+
         <View style={styles.colorField}>
           <View style={styles.colorHead}>
             <SectionLabel label={t('onboarding.serviceSheet.color')} />
@@ -266,8 +413,14 @@ export function ServiceSheet({ onClose, onOpenSection, onOpenCategory }: Service
                       accessibilityLabel={t(`onboarding.serviceSheet.colors.${key}`)}
                       // The section's own colour is stored as "follow the section".
                       onPress={() => patch({ color: key === sectionColor ? null : key })}
-                      style={[styles.swatch, { backgroundColor: SERVICE_COLORS[key] }, on && styles.swatchOn]}>
-                      {on ? <Icon name="check" size={14} weight="black" color="constant.ink" /> : null}
+                      style={[
+                        styles.swatch,
+                        { backgroundColor: SERVICE_COLORS[key] },
+                        on && styles.swatchOn,
+                      ]}>
+                      {on ? (
+                        <Icon name="check" size={14} weight="black" color="constant.ink" />
+                      ) : null}
                     </Pressable>
                   );
                 })}
@@ -293,12 +446,12 @@ export function ServiceSheet({ onClose, onOpenSection, onOpenCategory }: Service
       </FormScreen>
 
       <DurationPicker
-        visible={pickerOpen}
-        value={service.duration}
-        onCancel={() => setPickerOpen(false)}
-        onConfirm={(duration) => {
-          patch({ duration });
-          setPickerOpen(false);
+        visible={picker !== null}
+        value={picker === 'min' ? durationMin : service.duration}
+        onCancel={() => setPicker(null)}
+        onConfirm={(minutes) => {
+          patch(picker === 'min' ? { durationMin: minutes } : { duration: minutes });
+          setPicker(null);
         }}
         title={t('onboarding.serviceSheet.pickerTitle')}
         cancelLabel={t('onboarding.serviceSheet.pickerCancel')}

@@ -137,13 +137,14 @@ export default defineEventHandler(async (event) => {
     supabase
       .from('service')
       .select(
-        'id, category_id, name, description, duration, price, color, sort_order, photo_url, price_from, show_online'
+        'id, category_id, name, description, duration, duration_type, duration_min, price, price_type, price_max, tags, color, sort_order, photo_url, show_online'
       )
       .eq('user_id', profile.user_id)
       .eq('is_active', true)
       // A price-less service saved at onboarding (price 0, not bookable online) is a
-      // draft: hidden from the public page until the master sets a price.
-      .or('price.gt.0,show_online.eq.true')
+      // draft: hidden from the public page until the master sets a price. "On request"
+      // has no amount on purpose.
+      .or('price.gt.0,show_online.eq.true,price_type.eq.on_request')
       .order('sort_order'),
     supabase
       .from('master_settings')
@@ -208,7 +209,7 @@ export default defineEventHandler(async (event) => {
       ...vacationDays(vacationBlock, parsedSchedule?.timezone ?? 'UTC')
     },
     categories: categories ?? [],
-    services: services ?? [],
+    services: (services ?? []).map(withServiceTypes),
     payment_types: paymentTypes,
     // Hidden means not sent at all, so the cover can't fall back to a hidden photo either.
     portfolio: settingsRow?.show_portfolio === false ? [] : (portfolio ?? []),

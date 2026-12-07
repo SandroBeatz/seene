@@ -11,11 +11,11 @@ defineEmits<{
 
 const { $ts, getLocale } = useI18n()
 const bookingState = useBookingState(props.data.profile.username)
-const { formatPrice, formatTime } = useMasterFormat(
+const { formatTime } = useMasterFormat(
   () => props.data.settings,
   () => props.data.timezone
 )
-const { formatDuration } = useMasterPageFormat(() => props.data.settings)
+const { priceLabel, durationLabel } = useServiceLabels(() => props.data.settings)
 
 const booking = computed(() => bookingState.value.booking)
 const profile = computed(() => props.data.profile)
@@ -29,14 +29,9 @@ const services = computed(() => {
 })
 const serviceName = computed(() => booking.value?.services.map((s) => s.name).join(' + ') ?? '')
 const serviceDetails = computed(() => {
-  const list = booking.value?.services ?? []
-  const minutes = list.reduce((sum, s) => sum + s.duration, 0)
-  if (!props.data.settings.booking_show_prices) return formatDuration(minutes)
-  const amount = formatPrice(list.reduce((sum, s) => sum + priceToNumber(s.price), 0))
-  const price = services.value.some((s) => s.price_from)
-    ? $ts('booking.service.priceFrom', { price: amount })
-    : amount
-  return `${formatDuration(minutes)} · ${price}`
+  const duration = durationLabel(services.value)
+  if (!props.data.settings.booking_show_prices) return duration
+  return `${duration} · ${priceLabel(services.value)}`
 })
 
 function formatDay(value: string) {
@@ -85,7 +80,8 @@ const cancelUntil = computed(() => {
     new Intl.DateTimeFormat('en-CA', { timeZone: props.data.timezone }).format(date)
   const time = formatTime(deadline)
 
-  if (dayKey(deadline) === dayKey(start)) return $ts('booking.steps.success.cancelSameDay', { time })
+  if (dayKey(deadline) === dayKey(start))
+    return $ts('booking.steps.success.cancelSameDay', { time })
   const dayBefore = new Date(start.getTime() - 86_400_000)
   if (dayKey(deadline) === dayKey(dayBefore)) {
     return $ts('booking.steps.success.cancelDayBefore', { time })
@@ -155,12 +151,16 @@ function escapeIcsText(value: string) {
   <section class="flex flex-1 flex-col">
     <div v-if="booking" class="seene-reveal flex flex-col gap-5.5 px-5 pt-14">
       <div class="flex flex-col items-center gap-3.5 text-center">
-        <span class="flex size-18 items-center justify-center rounded-full bg-primary text-inverted">
+        <span
+          class="flex size-18 items-center justify-center rounded-full bg-primary text-inverted"
+        >
           <UIcon name="i-lucide-check" class="size-8" />
         </span>
         <h1 class="font-display text-[28px] font-bold tracking-[-0.03em] text-highlighted">
           {{
-            confirmed ? $ts('booking.steps.success.title') : $ts('booking.steps.success.pendingTitle')
+            confirmed
+              ? $ts('booking.steps.success.title')
+              : $ts('booking.steps.success.pendingTitle')
           }}
         </h1>
         <p class="text-[15px] leading-normal text-muted">{{ subtitle }}</p>
@@ -179,10 +179,7 @@ function escapeIcsText(value: string) {
           </div>
         </div>
         <div class="px-4 py-1 text-sm text-highlighted">
-          <p
-            class="flex items-center gap-3 py-3"
-            :class="{ 'border-b border-default': address }"
-          >
+          <p class="flex items-center gap-3 py-3" :class="{ 'border-b border-default': address }">
             <UIcon name="i-lucide-calendar" class="size-4.5 shrink-0" />
             <span class="font-semibold">{{ whenFull }}</span>
           </p>

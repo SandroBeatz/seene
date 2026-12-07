@@ -1550,8 +1550,6 @@
       "duration": "Durée",
       "durationCustom": "Autre",
       "price": "Prix",
-      "priceFromLabel": "Prix « à partir de »",
-      "priceFromHint": "Si le prix dépend de la complexité",
       "showOnline": "Afficher à la réservation en ligne",
       "bufferAfter": "Pause après",
       "bufferNone": "Aucune",
@@ -1570,7 +1568,29 @@
       "pickerDone": "OK",
       "hoursUnit": "h",
       "minutesUnit": "min",
-      "materials": "Matériel · facultatif"
+      "materials": "Matériel · facultatif",
+      "priceRange": "{{from}}–{{to}}",
+      "onRequest": "Prix sur demande",
+      "priceTypeTitle": "Prix",
+      "priceType_fixed": "Prix fixe",
+      "priceType_from": "Prix « à partir de »",
+      "priceType_range": "Fourchette de prix",
+      "priceType_on_request": "Sur demande",
+      "priceTo": "Jusqu’à",
+      "priceRangeInvalid": "Le prix maximum doit être supérieur au prix minimum",
+      "priceOnRequestHint": "Les clients verront « Prix sur demande » au lieu d’un montant",
+      "durationType_exact": "Exacte",
+      "durationType_approximate": "Approximative",
+      "durationType_individual": "Définie individuellement",
+      "durationRange": "{{from}} – {{to}}",
+      "durationIndividualLabel": "Sur mesure",
+      "durationMinTitle": "De",
+      "durationMaxTitle": "À",
+      "durationApproxHint": "L’agenda réserve la borne supérieure",
+      "durationHeldTitle": "Temps dans l’agenda",
+      "durationIndividualHint": "Durée réservée dans votre agenda. Les clients verront « Sur mesure ».",
+      "durationRangeInvalid": "« De » doit être plus court que « À »",
+      "tags": "Caractéristiques"
     },
     "hours": {
       "title": "Horaires de travail",
@@ -2059,5 +2079,11 @@
     "event": "Autre horaire",
     "chooseTitle": "Déplacer le rendez-vous",
     "moveNow": "Déplacer"
+  },
+  "tagsField": {
+    "add": "+ Ajouter",
+    "placeholder": "Par exemple, Fine Line",
+    "confirm": "Ajouter",
+    "removeA11y": "Retirer « {{tag}} »"
   }
 }

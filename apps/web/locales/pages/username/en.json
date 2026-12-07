@@ -61,11 +61,16 @@
       "book": "Book",
       "bookAria": "Book: {name}",
       "priceFrom": "from {price}",
-      "other": "Other"
+      "other": "Other",
+      "priceRange": "{from}–{to}",
+      "onRequest": "Price on request",
+      "tags": "Characteristics"
     },
     "duration": {
       "hours": "{count} h",
-      "minutes": "{count} min"
+      "minutes": "{count} min",
+      "range": "{from} – {to}",
+      "individual": "Individually"
     },
     "book": {
       "cta": "Book",
@@ -212,7 +217,6 @@
     },
     "addToCalendar": "Add to calendar",
     "service": {
-      "priceFrom": "from {price}",
       "count": {
         "one": "{count} service",
         "few": "{count} services",

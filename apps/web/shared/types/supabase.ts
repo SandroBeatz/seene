@@ -920,15 +920,19 @@ export type Database = {
           created_at: string
           description: string | null
           duration: number
+          duration_min: number | null
+          duration_type: string
           id: string
           is_active: boolean
           name: string
           photo_url: string | null
           price: number
-          price_from: boolean
+          price_max: number | null
+          price_type: string
           show_online: boolean
           sort_order: number
           specialization: string | null
+          tags: string[]
           updated_at: string
           user_id: string
         }
@@ -939,15 +943,19 @@ export type Database = {
           created_at?: string
           description?: string | null
           duration: number
+          duration_min?: number | null
+          duration_type?: string
           id?: string
           is_active?: boolean
           name: string
           photo_url?: string | null
           price: number
-          price_from?: boolean
+          price_max?: number | null
+          price_type?: string
           show_online?: boolean
           sort_order?: number
           specialization?: string | null
+          tags?: string[]
           updated_at?: string
           user_id: string
         }
@@ -958,15 +966,19 @@ export type Database = {
           created_at?: string
           description?: string | null
           duration?: number
+          duration_min?: number | null
+          duration_type?: string
           id?: string
           is_active?: boolean
           name?: string
           photo_url?: string | null
           price?: number
-          price_from?: boolean
+          price_max?: number | null
+          price_type?: string
           show_online?: boolean
           sort_order?: number
           specialization?: string | null
+          tags?: string[]
           updated_at?: string
           user_id?: string
         }

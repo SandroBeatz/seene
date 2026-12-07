@@ -52,7 +52,9 @@ export default defineEventHandler(async (event): Promise<BookingLinkData> => {
       .maybeSingle(),
     supabase
       .from('service')
-      .select('id, name, duration, price, price_from, photo_url, color, sort_order')
+      .select(
+        'id, name, duration, duration_type, duration_min, price, price_type, price_max, photo_url, color, sort_order'
+      )
       .eq('user_id', masterUserId)
       .in('id', appointment.service_ids)
       .order('sort_order')
@@ -85,7 +87,9 @@ export default defineEventHandler(async (event): Promise<BookingLinkData> => {
       ends_at: new Date(startMs + appointment.duration * 60_000).toISOString(),
       status: appointment.status,
       price: appointment.price,
-      services: (services ?? []).map(({ sort_order: _order, ...service }) => service),
+      services: (services ?? []).map(({ sort_order: _order, ...service }) =>
+        withServiceTypes(service)
+      ),
       cancel_until: new Date(cancelDeadline(appointment.start_at, cancelWindowHours)).toISOString()
     }
   }

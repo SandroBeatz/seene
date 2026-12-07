@@ -75,7 +75,11 @@ describe('buildPayload', () => {
 
   it('stores the picked timezone with the hours as a weekday-keyed week', () => {
     expect(payload.schedule.timezone).toBe('Asia/Bishkek');
-    expect(payload.schedule.days.monday).toMatchObject({ enabled: true, start: '10:00', end: '19:00' });
+    expect(payload.schedule.days.monday).toMatchObject({
+      enabled: true,
+      start: '10:00',
+      end: '19:00',
+    });
     expect(payload.schedule.days.saturday.enabled).toBe(true);
     expect(payload.schedule.days.sunday.enabled).toBe(false);
   });
@@ -91,7 +95,12 @@ describe('buildPayload', () => {
       {
         name: 'Маникюр с покрытием гель-лаком',
         duration: 90,
+        duration_type: 'exact',
+        duration_min: null,
         price: null,
+        price_type: 'fixed',
+        price_max: null,
+        tags: [],
         description: null,
         color: SERVICE_COLORS.powder,
         specialization: 'manicure',

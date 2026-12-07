@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { MasterPageData, MasterService, MasterServiceGroup } from '#shared/types/master'
+import type { MasterPageData, MasterServiceGroup } from '#shared/types/master'
 
 const props = defineProps<{
   data: MasterPageData
@@ -11,8 +11,7 @@ defineEmits<{
 }>()
 
 const { $ts } = useI18n()
-const { formatPrice } = useMasterFormat(() => props.data.settings)
-const { formatDuration } = useMasterPageFormat(() => props.data.settings)
+const { priceLabel, durationLabel } = useServiceLabels(() => props.data.settings)
 
 /** Categories appear only when the list gets long. */
 const GROUP_THRESHOLD = 6
@@ -40,11 +39,6 @@ const groups = computed<MasterServiceGroup[]>(() => {
 })
 
 const showHeaders = computed(() => groups.value.length > 1)
-
-function priceLabel(service: MasterService) {
-  const price = formatPrice(service.price)
-  return service.price_from ? $ts('master.services.priceFrom', { price }) : price
-}
 </script>
 
 <template>
@@ -90,11 +84,25 @@ function priceLabel(service: MasterService) {
               {{ service.name }}
             </p>
             <p class="text-[13px] text-muted">
-              {{ formatDuration(service.duration)
+              {{ durationLabel(service)
               }}<template v-if="data.settings.booking_show_prices">
                 · {{ priceLabel(service) }}</template
               >
             </p>
+            <ul
+              v-if="service.tags?.length"
+              :aria-label="$ts('master.services.tags')"
+              class="mt-1 flex flex-wrap gap-1"
+            >
+              <li v-for="tag in service.tags" :key="tag">
+                <UBadge
+                  color="neutral"
+                  variant="soft"
+                  class="rounded-full px-2 py-0.5 text-xs font-medium text-muted"
+                  :label="tag"
+                />
+              </li>
+            </ul>
           </div>
 
           <UButton

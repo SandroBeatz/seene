@@ -52,6 +52,7 @@ const booking = computed(() => link.value?.booking ?? null)
 const state = computed(() => link.value?.state)
 const timezone = computed(() => master.value?.timezone ?? 'UTC')
 const { formatPrice, formatTime } = useMasterFormat(() => master.value?.settings, timezone)
+const { priceLabel } = useServiceLabels(() => master.value?.settings)
 
 const fullName = computed(() =>
   profile.value ? `${profile.value.first_name} ${profile.value.last_name}`.trim() : ''
@@ -75,10 +76,12 @@ const serviceName = computed(() => booking.value?.services.map((s) => s.name).jo
 const price = computed(() => {
   if (booking.value?.price === null || booking.value?.price === undefined) return ''
   if (master.value?.settings.booking_show_prices === false) return ''
-  const amount = formatPrice(booking.value.price)
-  return booking.value.services.some((s) => s.price_from)
-    ? $ts('booking.service.priceFrom', { price: amount })
-    : amount
+  // The visit's own price once every service has a fixed one (the master may have
+  // changed it); otherwise what the services say: "from", a range or on request.
+  if (booking.value.services.every((s) => s.price_type === 'fixed')) {
+    return formatPrice(booking.value.price)
+  }
+  return priceLabel(booking.value.services)
 })
 
 const address = computed(() =>

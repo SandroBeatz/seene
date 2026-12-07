@@ -5,29 +5,27 @@ export function useBookingSummary(data: MaybeRefOrGetter<MasterPageData>) {
   const { $ts, getLocale } = useI18n()
   const page = computed(() => toValue(data))
   const bookingState = useBookingState(page.value.profile.username)
-  const { formatPrice } = useMasterFormat(() => page.value.settings)
-  const { formatDuration } = useMasterPageFormat(() => page.value.settings)
+  const labels = useServiceLabels(() => page.value.settings)
 
   const services = computed(() =>
     page.value.services.filter((s) => bookingState.value.selectedServiceIds.includes(s.id))
   )
   const duration = computed(() => services.value.reduce((sum, s) => sum + s.duration, 0))
-  const price = computed(() => services.value.reduce((sum, s) => sum + priceToNumber(s.price), 0))
 
   const name = computed(() => services.value.map((s) => s.name).join(' + '))
 
   /** Empty when the master hides prices. */
   const priceLabel = computed(() => {
     if (!page.value.settings.booking_show_prices) return ''
-    const amount = formatPrice(price.value)
-    return services.value.some((s) => s.price_from)
-      ? $ts('booking.service.priceFrom', { price: amount })
-      : amount
+    return labels.priceLabel(services.value)
   })
+
+  /** What the client sees: "1 h – 2 h", "Individually"; `duration` is the time held. */
+  const durationLabel = computed(() => labels.durationLabel(services.value))
 
   /** "2 h · 800 som" */
   const details = computed(() =>
-    [formatDuration(duration.value), priceLabel.value].filter(Boolean).join(' · ')
+    [durationLabel.value, priceLabel.value].filter(Boolean).join(' · ')
   )
 
   /** "1 h 30 min · 2 services" */
@@ -37,8 +35,7 @@ export function useBookingSummary(data: MaybeRefOrGetter<MasterPageData>) {
     const key = ['one', 'few', 'many'].includes(category) ? category : 'other'
     return $ts(`booking.service.count.${key}`, { count: n })
   })
-  const meta = computed(() => `${formatDuration(duration.value)} · ${count.value}`)
-  const durationLabel = computed(() => formatDuration(duration.value))
+  const meta = computed(() => `${durationLabel.value} · ${count.value}`)
 
   return { services, duration, durationLabel, name, priceLabel, details, meta }
 }

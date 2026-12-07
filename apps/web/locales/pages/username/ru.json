@@ -61,11 +61,16 @@
       "book": "Записаться",
       "bookAria": "Записаться: {name}",
       "priceFrom": "от {price}",
-      "other": "Другое"
+      "other": "Другое",
+      "priceRange": "{from}–{to}",
+      "onRequest": "Цена по договорённости",
+      "tags": "Характеристики"
     },
     "duration": {
       "hours": "{count} ч",
-      "minutes": "{count} мин"
+      "minutes": "{count} мин",
+      "range": "{from} – {to}",
+      "individual": "Индивидуально"
     },
     "book": {
       "cta": "Записаться",
@@ -212,7 +217,6 @@
     },
     "addToCalendar": "В календарь",
     "service": {
-      "priceFrom": "от {price}",
       "count": {
         "one": "{count} услуга",
         "few": "{count} услуги",

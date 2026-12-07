@@ -102,28 +102,31 @@ describe('buildFreeSlots agrees with the booking functions', () => {
   })
 })
 
+// America/New_York: its rules are the same in every tzdata release. America/Vancouver
+// isn't (newer releases keep British Columbia on UTC−7 from November 2026), so the
+// result would depend on the Node version running the tests.
 describe('zonedTimeToUtc on the day the clocks change', () => {
   it('reads the offset after the autumn change', () => {
-    expect(zonedTimeToUtc('2026-11-01', '08:00', 'America/Vancouver').toISOString()).toBe(
-      '2026-11-01T16:00:00.000Z'
+    expect(zonedTimeToUtc('2026-11-01', '08:00', 'America/New_York').toISOString()).toBe(
+      '2026-11-01T13:00:00.000Z'
     )
   })
 
   it('reads the offset after the spring change', () => {
-    expect(zonedTimeToUtc('2026-03-08', '08:00', 'America/Vancouver').toISOString()).toBe(
-      '2026-03-08T15:00:00.000Z'
+    expect(zonedTimeToUtc('2026-03-08', '08:00', 'America/New_York').toISOString()).toBe(
+      '2026-03-08T12:00:00.000Z'
     )
   })
 
   it('moves a skipped time forward, as AT TIME ZONE does', () => {
-    expect(zonedTimeToUtc('2026-03-08', '02:30', 'America/Vancouver').toISOString()).toBe(
-      '2026-03-08T10:30:00.000Z'
+    expect(zonedTimeToUtc('2026-03-08', '02:30', 'America/New_York').toISOString()).toBe(
+      '2026-03-08T07:30:00.000Z'
     )
   })
 
   it('takes the first occurrence of a repeated time', () => {
-    expect(zonedTimeToUtc('2026-11-01', '01:30', 'America/Vancouver').toISOString()).toBe(
-      '2026-11-01T08:30:00.000Z'
+    expect(zonedTimeToUtc('2026-11-01', '01:30', 'America/New_York').toISOString()).toBe(
+      '2026-11-01T05:30:00.000Z'
     )
   })
 

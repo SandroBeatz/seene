@@ -1543,8 +1543,6 @@
       "duration": "Duration",
       "durationCustom": "Custom",
       "price": "Price",
-      "priceFromLabel": "“From” price",
-      "priceFromHint": "If the price depends on complexity",
       "showOnline": "Show in online booking",
       "bufferAfter": "Break after",
       "bufferNone": "None",
@@ -1563,7 +1561,29 @@
       "pickerDone": "Done",
       "hoursUnit": "h",
       "minutesUnit": "min",
-      "materials": "Materials · optional"
+      "materials": "Materials · optional",
+      "priceRange": "{{from}}–{{to}}",
+      "onRequest": "Price on request",
+      "priceTypeTitle": "Price",
+      "priceType_fixed": "Fixed price",
+      "priceType_from": "Starting price",
+      "priceType_range": "Price range",
+      "priceType_on_request": "On request",
+      "priceTo": "To",
+      "priceRangeInvalid": "The upper price must be higher than the lower one",
+      "priceOnRequestHint": "Clients see “Price on request” instead of an amount",
+      "durationType_exact": "Exact",
+      "durationType_approximate": "Approximate",
+      "durationType_individual": "Set individually",
+      "durationRange": "{{from}} – {{to}}",
+      "durationIndividualLabel": "Individually",
+      "durationMinTitle": "From",
+      "durationMaxTitle": "To",
+      "durationApproxHint": "The calendar holds the upper bound",
+      "durationHeldTitle": "Time in calendar",
+      "durationIndividualHint": "How long a booking holds in your calendar. Clients see “Individually”.",
+      "durationRangeInvalid": "“From” must be shorter than “To”",
+      "tags": "Characteristics"
     },
     "hours": {
       "title": "Working hours",
@@ -2052,5 +2072,11 @@
     "event": "Another time",
     "chooseTitle": "Move booking",
     "moveNow": "Move"
+  },
+  "tagsField": {
+    "add": "+ Add",
+    "placeholder": "For example, Fine Line",
+    "confirm": "Add",
+    "removeA11y": "Remove “{{tag}}”"
   }
 }
