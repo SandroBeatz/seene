@@ -53,6 +53,31 @@ pnpm test             # tests in every app
   `apps/web/vercel.json`, PR comments off), Cloudflare only `main` (preview builds off).
   Feature branches and PRs get no deployments.
 
+### Branches, checks and deploys
+
+```
+feature/* ──PR──▶ develop ──(Vercel: staging)──▶ check on seene-six.vercel.app
+                     │
+                     └──PR──▶ main ──(Cloudflare Workers Builds: seene-web)──▶ getseene.app
+```
+
+| Event                     | GitHub Actions (`web`, `mobile` → `verify`) | Vercel         | Cloudflare `seene-web` |
+| ------------------------- | ------------------------------------------- | -------------- | ---------------------- |
+| PR into `develop`/`main`  | yes, when the app's files change            | no             | no                     |
+| merge / push to `develop` | yes                                         | staging deploy | no                     |
+| merge / push to `main`    | yes                                         | no             | production deploy      |
+
+- `verify` = install with the frozen lockfile, lint, typecheck, tests. CI takes Node from
+  `.nvmrc` (22); use the same major locally. Different majors ship different tzdata, which
+  made the time-zone tests disagree between a laptop and CI (fixed in #108, see #118).
+- A newer push to the same PR cancels the older run (`concurrency` in the workflows).
+- Cloudflare must have exactly one Worker connected to this repo: `seene-web`, production
+  branch `main`, builds for non-production branches off. An older Worker `seene` is still
+  connected and posts a failing "Workers Builds: seene" check on every PR and merge
+  ("This Worker does not exist"): disconnect its Git repository in the Cloudflare dashboard
+  (Workers & Pages → seene → Settings → Build) or delete that Worker. This is dashboard
+  state; nothing in the repo turns it off.
+
 ## Database
 
 One Supabase project per environment (see "Environments"). Today only staging exists:

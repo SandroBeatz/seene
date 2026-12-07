@@ -2,10 +2,16 @@ name: mobile
 
 on:
   push:
-    branches: [main]
-    paths: ['apps/mobile/**', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.github/workflows/mobile.yml']
+    # After a merge: develop (staging) and main (production) are checked as merged.
+    branches: [develop, main]
+    paths: ['apps/mobile/**', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.github/workflows/mobile.yml', '.nvmrc']
   pull_request:
-    paths: ['apps/mobile/**', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.github/workflows/mobile.yml']
+    paths: ['apps/mobile/**', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.github/workflows/mobile.yml', '.nvmrc']
+
+# A newer push to the same PR or branch makes the older run pointless.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   verify:
@@ -15,7 +21,8 @@ jobs:
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v6
         with:
-          node-version: 22
+          # One Node for CI and local runs: tzdata and Intl differ between majors.
+          node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm mobile typecheck
