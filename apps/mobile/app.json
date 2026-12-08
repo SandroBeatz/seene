@@ -2,7 +2,7 @@
   "expo": {
     "name": "Seene",
     "slug": "app-master-seene",
-    "version": "1.0.0",
+    "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "appmasterseene",
@@ -12,7 +12,8 @@
       "bundleIdentifier": "app.getseene.master",
       "supportsTablet": false,
       "infoPlist": {
-        "UIViewControllerBasedStatusBarAppearance": true
+        "UIViewControllerBasedStatusBarAppearance": true,
+        "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
