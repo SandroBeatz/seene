@@ -64,6 +64,8 @@ Or GitHub → Actions → **mobile-release** → Run workflow (ios / android / b
   `W942666J8B`. No certificates or profiles to keep by hand.
 - **Build numbers:** iOS = latest TestFlight build of this version + 1; Android = highest
   versionCode on any Play track + 1. The version itself is `expo.version` in `app.json`.
+- **Local secrets:** the Fastfile reads `apps/mobile/.env.local` (gitignored), so `SENTRY_AUTH_TOKEN`
+  and the `ASC_*` / Android values can live there; variables already set in the environment win.
 - **JS environment:** `EXPO_PUBLIC_*` come from the environment (CI variables) or `.env.local`.
   The Sentry DSN is set by the Fastfile. Without `SENTRY_AUTH_TOKEN` the build skips the
   source map / dSYM upload instead of failing.

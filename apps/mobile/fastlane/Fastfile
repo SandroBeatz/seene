@@ -13,6 +13,11 @@ require "json"
 require "tmpdir"
 
 APP_ROOT = File.expand_path("..", __dir__)
+
+# Local secrets (SENTRY_AUTH_TOKEN, ASC_*, …) live in apps/mobile/.env.local, as for Expo.
+# Values already in the environment (CI) are kept.
+require "dotenv"
+Dotenv.load(File.join(APP_ROOT, ".env.local"))
 APP_ID = "app.getseene.master"
 TEAM_ID = "W942666J8B"
 
