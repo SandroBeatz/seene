@@ -12,7 +12,8 @@
       "bundleIdentifier": "app.getseene.master",
       "supportsTablet": false,
       "infoPlist": {
-        "UIViewControllerBasedStatusBarAppearance": true
+        "UIViewControllerBasedStatusBarAppearance": true,
+        "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
